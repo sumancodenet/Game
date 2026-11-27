@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #F4F2FC;
+  color: #2F2A45;
+}
+
+input, button, textarea, select { font-family: inherit; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-enter { animation: pageEnter 260ms ease-out; }
+
+button { transition: transform 140ms ease, background-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease, color 180ms ease; }
+button:active { transform: scale(0.96); }
+a { transition: color 150ms ease, opacity 150ms ease, transform 150ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+  button, a { transition: none !important; }
+  button:active { transform: none; }
+}
