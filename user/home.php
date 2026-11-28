@@ -8,7 +8,7 @@ $hour = (int)date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 ?>
 <div class="hello-row anim-up">
-  <span class="page-kicker"><?= icon('sparkles', 'icon icon-xs') ?> Player dashboard</span>
+  <span class="page-kicker">Player dashboard</span>
   <h1 class="page-title"><?= e($greeting) ?>, <?= e($username) ?></h1>
   <p class="page-sub"><?= e(date('l, d M Y')) ?> · Your next win is one round away.</p>
 </div>
@@ -61,7 +61,6 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 <section class="section anim-up delay-2">
   <div class="section-head">
     <h2 class="section-title">Live games</h2>
-    <a class="section-link" href="/Game/user/game.php">Open board <?= icon('chevron-right', 'icon icon-xs') ?></a>
   </div>
   <a class="featured-card" href="/Game/user/game.php">
     <div class="featured-top">
@@ -106,8 +105,8 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     </div>
     <div class="featured-bottom">
       <div>
-        <div class="fs-11 text-muted" style="margin-bottom:5px;">One flip every 30 seconds · double your stake</div>
-        <div class="featured-results">
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="home-coin-period">#------</span></div>
+        <div class="featured-results" id="home-coin-results">
           <span class="coin-chip coin-heads">H</span>
           <span class="coin-chip coin-tails">T</span>
         </div>
@@ -190,6 +189,22 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     tickHomeCoinTimer();
   }
 
+  async function loadHomeCoinResults() {
+    const data = await request('/user/coinflip?action=history');
+    if (!data || !data.success) return;
+    const wrap = document.getElementById('home-coin-results');
+    const period = document.getElementById('home-coin-period');
+    const recent = (data.history || []).slice(0, 6);
+    if (period && recent.length) {
+      period.textContent = '#' + String(recent[0].round_no || recent[0].id || 0).padStart(6, '0');
+    }
+    if (!wrap) return;
+    wrap.innerHTML = recent.length ? recent.map(function (item) {
+      const side = item.side === 'tails' ? 'tails' : 'heads';
+      return '<span class="coin-chip coin-' + side + '">' + (side === 'tails' ? 'T' : 'H') + '</span>';
+    }).join('') : '<span class="fs-11 text-muted">No rounds yet</span>';
+  }
+
   async function loadHomeStats() {
     // Hero stats now show static responsible-gaming info (min deposit / 18+ / 24-7).
   }
@@ -237,6 +252,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     loadBalance();
     loadHomeRound();
     loadHomeCoinRound();
+    loadHomeCoinResults();
     loadHomeStats();
     loadHomeRanks();
     loadWinnersTicker();
@@ -244,6 +260,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     setInterval(tickHomeCoinTimer, 500);
     setInterval(loadHomeRound, 5000);
     setInterval(loadHomeCoinRound, 5000);
+    setInterval(loadHomeCoinResults, 5000);
   });
 })();
 </script>

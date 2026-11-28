@@ -12,6 +12,8 @@ $defaults = [
     'min_bet' => '10',
     'max_bet' => '10000',
     'round_duration' => '60',
+    'coinflip_duration' => '30',
+    'coinflip_max_players' => '30',
     'profit_mode' => 'on',
     'min_profit' => '1',
     'profit_top_probability' => '0.7',
@@ -74,13 +76,21 @@ if ($method === 'PUT' || $method === 'POST') {
         }
         $value = trim((string)$value);
 
-        if (in_array($key, ['min_bet', 'max_bet', 'round_duration', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw'], true)) {
+        if (in_array($key, ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw'], true)) {
             if (!is_numeric($value) || (float)$value < 0) {
                 $errors[] = $key . ' must be a positive number';
                 continue;
             }
             if ($key === 'round_duration' && ((int)$value < 15 || (int)$value > 600)) {
                 $errors[] = 'Round duration must be between 15 and 600 seconds';
+                continue;
+            }
+            if ($key === 'coinflip_duration' && ((int)$value < 10 || (int)$value > 300)) {
+                $errors[] = 'Coin flip duration must be between 10 and 300 seconds';
+                continue;
+            }
+            if ($key === 'coinflip_max_players' && ((int)$value < 2 || (int)$value > 500)) {
+                $errors[] = 'Coin flip max players must be between 2 and 500';
                 continue;
             }
         }

@@ -12,7 +12,27 @@ if ($method === 'POST' && $action === '') $action = 'create';
 if ($method === 'GET') {
     $stmt = $pdo->prepare('SELECT dr.*, pm.label AS method_label, pm.upi_id AS method_upi FROM deposit_requests dr LEFT JOIN payment_methods pm ON pm.id=dr.method_id WHERE dr.user_id=? ORDER BY dr.id DESC LIMIT 50');
     $stmt->execute([$userId]);
-    json_out(['success' => true, 'requests' => $stmt->fetchAll()]);
+    $deposits = $stmt->fetchAll();
+    foreach ($deposits as &$d) { $d['kind'] = 'deposit'; }
+
+    $stmt = $pdo->prepare('SELECT id, amount, status, details, created_at, processed_at, admin_note FROM withdraw_requests WHERE user_id=? ORDER BY id DESC LIMIT 50');
+    $stmt->execute([$userId]);
+    $withdraws = $stmt->fetchAll();
+    foreach ($withdraws as &$w) {
+        $w['kind'] = 'withdraw';
+        $w['method_label'] = 'Withdrawal';
+        $w['utr_number'] = '';
+        $w['created_at'] = $w['created_at'];
+    }
+    unset($w);
+
+    $all = array_merge($deposits, $withdraws);
+    // Sort by created_at desc
+    usort($all, function ($a, $b) {
+        return strtotime((string)($b['created_at'] ?? '')) <=> strtotime((string)($a['created_at'] ?? ''));
+    });
+
+    json_out(['success' => true, 'requests' => $all]);
 }
 
 if ($action === 'create') {

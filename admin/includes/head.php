@@ -21,16 +21,19 @@ $adminInitial = initial_of($adminUsername);
 $navGroups = [
     'Overview' => [
         ['key' => 'dashboard', 'label' => 'Dashboard', 'href' => '/Game/admin/dashboard.php', 'icon' => 'dashboard'],
+        ['key' => 'reports', 'label' => 'Reports', 'href' => '/Game/admin/reports.php', 'icon' => 'trend-up'],
     ],
-    'Operations' => [
+    'Games' => [
         ['key' => 'result-control', 'label' => 'Result control', 'href' => '/Game/admin/result-control.php', 'icon' => 'target'],
+    ],
+    'Players' => [
         ['key' => 'users', 'label' => 'Players', 'href' => '/Game/admin/users.php', 'icon' => 'users'],
     ],
     'Finance' => [
         ['key' => 'transactions', 'label' => 'Transactions', 'href' => '/Game/admin/transactions.php', 'icon' => 'activity'],
-        ['key' => 'withdrawals', 'label' => 'Withdrawals', 'href' => '/Game/admin/withdrawals.php', 'icon' => 'banknote', 'badge' => 'withdrawals'],
         ['key' => 'payments', 'label' => 'Deposits', 'href' => '/Game/admin/payments.php', 'icon' => 'credit-card'],
-        ['key' => 'deposit-requests', 'label' => 'Manual deposits', 'href' => '/Game/admin/deposit-requests.php', 'icon' => 'banknote'],
+        ['key' => 'withdrawals', 'label' => 'Withdrawals', 'href' => '/Game/admin/withdrawals.php', 'icon' => 'banknote', 'badge' => 'withdrawals'],
+        ['key' => 'deposit-requests', 'label' => 'Manual deposits', 'href' => '/Game/admin/deposit-requests.php', 'icon' => 'wallet'],
         ['key' => 'payment-methods', 'label' => 'Payment methods', 'href' => '/Game/admin/payment-methods.php', 'icon' => 'qr-code'],
     ],
     'System' => [
@@ -50,8 +53,8 @@ $navGroups = [
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/Game/assets/css/theme.css">
-<link rel="stylesheet" href="/Game/assets/css/admin.css">
+<link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
+<link rel="stylesheet" href="/Game/assets/css/admin.css?v=2">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/admin/login.php';</script>
 <script src="/Game/assets/js/core.js"></script>
 <script src="/Game/assets/js/admin.js"></script>

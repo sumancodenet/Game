@@ -4,19 +4,19 @@
    ========================================================================== */
 
 :root {
-  /* Surfaces */
-  --bg: #06080f;
-  --bg-soft: #090d18;
-  --surface: #0d1220;
-  --surface-2: #111829;
-  --surface-3: #161f34;
-  --surface-4: #1b2540;
+  /* Surfaces — more faded black */
+  --bg: #131826;
+  --bg-soft: #171d2e;
+  --surface: #1c2336;
+  --surface-2: #222b42;
+  --surface-3: #2a3450;
+  --surface-4: #333e5e;
   --line: rgba(148, 163, 184, 0.12);
   --line-strong: rgba(148, 163, 184, 0.22);
 
-  /* Text */
-  --text: #f2f5ff;
-  --text-2: #c3cbe0;
+  /* Text — brighter whites */
+  --text: #ffffff;
+  --text-2: #dde3f5;
   --muted: #7f8aa8;
   --muted-2: #5e6884;
 

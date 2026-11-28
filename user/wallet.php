@@ -57,7 +57,7 @@ require_once __DIR__ . '/includes/head.php';
 
 <section class="section anim-up delay-3">
   <div class="section-head">
-    <h2 class="section-title">My deposit requests</h2>
+    <h2 class="section-title">My transaction</h2>
     <span class="fs-11 text-muted" id="deposit-requests-count">—</span>
   </div>
   <div class="card card-pad-sm">
@@ -367,6 +367,12 @@ require_once __DIR__ . '/includes/head.php';
   function openWithdraw() {
     setText('withdraw-balance', fmtInr(wallet.balance));
     openSheet('withdraw-sheet');
+    // Remove action=withdraw from URL so refresh doesn't reopen the sheet.
+    if (window.history && window.history.replaceState) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('action');
+      window.history.replaceState({}, '', url.toString());
+    }
   }
 
   function generateQr(seed) {
@@ -409,17 +415,23 @@ require_once __DIR__ . '/includes/head.php';
     const rows = data.requests || [];
     setText('deposit-requests-count', rows.length + (rows.length === 1 ? ' request' : ' requests'));
     if (!rows.length) {
-      if (list) list.innerHTML = '<div class="empty-state"><div class="empty-title">No deposit requests yet</div><div class="empty-text">Your submitted UTR requests will appear here with status.</div></div>';
+      if (list) list.innerHTML = '<div class="empty-state"><div class="empty-title">No transactions yet</div><div class="empty-text">Your deposit and withdrawal requests will appear here with status.</div></div>';
       return;
     }
     list.innerHTML = rows.map(function (r) {
+      const kind = r.kind || 'deposit';
+      const isWithdraw = kind === 'withdraw';
       const status = r.status || 'pending';
       const badgeClass = status === 'approved' ? 'badge-success' : status === 'rejected' ? 'badge-danger' : 'badge-warning';
       const remarks = r.admin_note ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Remarks: ' + esc(r.admin_note) + '</div>' : '';
+      const label = isWithdraw ? (fmtInr(r.amount) + ' withdrawal') : (fmtInr(r.amount) + ' deposit');
+      const sub = isWithdraw
+        ? (esc(r.details || 'Withdrawal') + ' · ' + fmtDateTime(r.created_at))
+        : (esc(r.method_label || 'UPI') + (r.utr_number ? ' · UTR ' + esc(r.utr_number) : '') + ' · ' + fmtDateTime(r.created_at));
       return '<div class="txn-row" style="align-items:flex-start;">'
         + '<div class="txn-info" style="flex:1;min-width:0;">'
-        + '<strong>' + fmtInr(r.amount) + ' deposit</strong>'
-        + '<span>' + esc(r.method_label || 'UPI') + (r.utr_number ? ' · UTR ' + esc(r.utr_number) : '') + ' · ' + fmtDateTime(r.created_at) + '</span>'
+        + '<strong>' + label + '</strong>'
+        + '<span>' + sub + '</span>'
         + remarks
         + '</div>'
         + '<div class="txn-amt"><span class="badge ' + badgeClass + '">' + esc(status) + '</span></div>'
@@ -542,12 +554,17 @@ require_once __DIR__ . '/includes/head.php';
     }
     const btn = byId('withdraw-submit');
     setLoading(btn, true);
-    const data = await api('/user/wallet', {
-      action: 'withdraw',
-      amount: amount,
-      paymentMethod: method,
-      details: details,
-    });
+    let data = null;
+    try {
+      data = await api('/user/wallet', {
+        action: 'withdraw',
+        amount: amount,
+        paymentMethod: method,
+        details: details,
+      });
+    } catch (e) {
+      data = { success: false, message: 'Network error. Please try again.' };
+    }
     setLoading(btn, false);
     if (data && data.success) {
       showToast('Withdrawal requested. We will review it shortly.', 'success');
@@ -569,6 +586,7 @@ require_once __DIR__ . '/includes/head.php';
     if (params.get('action') === 'withdraw') setTimeout(openWithdraw, 300);
     byId('open-withdraw').addEventListener('click', openWithdraw);
     byId('dep-submit').addEventListener('click', submitDepositRequest);
+    byId('withdraw-submit').addEventListener('click', submitWithdraw);
     byId('dep-next').addEventListener('click', openPayStep);
     byId('dep-back').addEventListener('click', function () {
       byId('dep-step-pay').classList.add('hidden');

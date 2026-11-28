@@ -1,0 +1,140 @@
+<?php
+// user/livegames.php — Live games hub (opened from the Play button)
+$pageTitle = 'Live Games';
+$activeNav = 'game';
+$pageScript = [];
+require_once __DIR__ . '/includes/head.php';
+?>
+
+<a href="/Game/user/home.php" class="back-btn" aria-label="Back to home"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M19 5v7a2 2 0 0 1-2 2H7"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/></svg> Back</a>
+
+<div class="hello-row anim-up">
+  <span class="page-kicker">Live games</span>
+  <h1 class="page-title">Choose a game</h1>
+  <p class="page-sub">Play live rounds and win in real time.</p>
+</div>
+
+<section class="section anim-up delay-1">
+  <div class="section-head">
+    <h2 class="section-title">Available games</h2>
+  </div>
+
+  <a class="featured-card" href="/Game/user/game.php">
+    <div class="featured-top">
+      <span class="featured-icon"><?= icon('dice', 'icon', 18) ?></span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Color Prediction
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">Red · Green · Violet · Big / Small · 0–9</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('clock', 'icon icon-xs') ?>
+        <span id="lg-round-timer">--:--</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="lg-round-period">#------</span></div>
+        <div class="featured-results" id="lg-results">
+          <span class="ball ball-sm" style="background:rgba(148,163,184,.12);">–</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
+
+  <a class="featured-card featured-card-coin" href="/Game/user/coinflip.php">
+    <div class="featured-top">
+      <span class="featured-icon"><?= icon('coins', 'icon', 20) ?></span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Coin Flip
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">30s rounds · Heads · Tails · 2x payout</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('clock', 'icon icon-xs') ?>
+        <span id="lg-coin-timer">00:30</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="lg-coin-period">#------</span></div>
+        <div class="featured-results" id="lg-coin-results">
+          <span class="coin-chip coin-heads">H</span>
+          <span class="coin-chip coin-tails">T</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
+</section>
+
+<script>
+(function () {
+  let offset = 0;
+  let endsAt = 0;
+  let coinEndsAt = 0;
+
+  function tickTimer() {
+    const el = document.getElementById('lg-round-timer');
+    if (!el || !endsAt) return;
+    const left = Math.max(0, Math.floor((endsAt - (Date.now() + offset)) / 1000));
+    el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+  }
+  function tickCoinTimer() {
+    const el = document.getElementById('lg-coin-timer');
+    if (!el || !coinEndsAt) return;
+    const left = Math.max(0, Math.floor((coinEndsAt - (Date.now() + offset)) / 1000));
+    el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+  }
+
+  async function loadColor() {
+    const data = await request('/user/game?action=round');
+    if (!data || !data.success || !data.round) return;
+    if (data.server_now) offset = new Date(data.server_now).getTime() - Date.now();
+    endsAt = new Date(data.round.betting_ends_at_iso).getTime();
+    document.getElementById('lg-round-period').textContent = '#' + String(data.round.round_no || 0).padStart(6, '0');
+    const wrap = document.getElementById('lg-results');
+    const recent = (data.recent_results || []).slice(0, 6);
+    wrap.innerHTML = recent.length ? recent.map(function (item) {
+      const r = item.result || {};
+      return '<span class="ball ball-sm ' + ballClass(r.color) + '" title="Round ' + esc(item.round_no) + '">' + esc(r.number) + '</span>';
+    }).join('') : '<span class="fs-11 text-muted">No rounds yet</span>';
+    tickTimer();
+  }
+  async function loadCoin() {
+    const data = await request('/user/coinflip?action=round');
+    if (!data || !data.success || !data.round) return;
+    if (data.server_now) offset = new Date(data.server_now).getTime() - Date.now();
+    coinEndsAt = new Date(data.round.betting_ends_at_iso).getTime();
+    tickCoinTimer();
+    const hist = await request('/user/coinflip?action=history');
+    if (hist && hist.success) {
+      const wrap = document.getElementById('lg-coin-results');
+      const period = document.getElementById('lg-coin-period');
+      const recent = (hist.history || []).slice(0, 6);
+      if (period && recent.length) period.textContent = '#' + String(recent[0].round_no || recent[0].id || 0).padStart(6, '0');
+      if (wrap) wrap.innerHTML = recent.length ? recent.map(function (item) {
+        const side = item.side === 'tails' ? 'tails' : 'heads';
+        return '<span class="coin-chip coin-' + side + '">' + (side === 'tails' ? 'T' : 'H') + '</span>';
+      }).join('') : '<span class="fs-11 text-muted">No rounds yet</span>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadBalance();
+    loadColor();
+    loadCoin();
+    setInterval(tickTimer, 500);
+    setInterval(tickCoinTimer, 500);
+    setInterval(loadColor, 5000);
+    setInterval(loadCoin, 5000);
+  });
+})();
+</script>
+
+<?php require_once __DIR__ . '/includes/foot.php'; ?>

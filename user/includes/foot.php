@@ -9,7 +9,7 @@
       <span class="nav-icon-wrap"><?= icon('trophy', 'icon', 19) ?></span>
       <span class="nav-label">Ranks</span>
     </a>
-    <a class="nav-item nav-play" data-nav-key="game" href="/Game/user/game.php">
+    <a class="nav-item nav-play" data-nav-key="game" href="/Game/user/livegames.php">
       <span class="nav-play-circle"><?= icon('gamepad', 'icon', 23) ?></span>
       <span class="nav-play-label">Play</span>
     </a>

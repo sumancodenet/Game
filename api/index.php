@@ -85,6 +85,7 @@ $map = [
         'withdrawals'    => 'admin/withdrawals.php',
         'settings'       => 'admin/settings.php',
         'result-control' => 'admin/resultControl.php',
+        'reports'        => 'admin/reports.php',
         'payments'       => 'admin/payments.php',
         'deposit-requests'=> 'admin/depositRequests.php',
         'payment-methods'=> 'admin/paymentMethods.php',
