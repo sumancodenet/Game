@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../config/helpers.php';
 require_once __DIR__ . '/../../assets/icons.php';
 
 if (empty($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'user') {
-    header('Location: /Game/user/login.php');
+    header('Location: ' . BASE . '/user/login.php');
     exit;
 }
 

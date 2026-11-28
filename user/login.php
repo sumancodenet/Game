@@ -7,7 +7,7 @@ require_once __DIR__ . '/../assets/icons.php';
 if (isset($_GET['logout'])) {
     $token = (string)($_GET['token'] ?? '');
     if ($token === '' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), $token)) {
-        header('Location: /Game/user/home.php');
+        header('Location: ' . BASE . '/user/home.php');
         exit;
     }
     $_SESSION = [];
@@ -16,12 +16,12 @@ if (isset($_GET['logout'])) {
         setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
     }
     session_destroy();
-    header('Location: /Game/user/login.php');
+    header('Location: ' . BASE . '/user/login.php');
     exit;
 }
 
 if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
-    header('Location: /Game/user/home.php');
+    header('Location: ' . BASE . '/user/home.php');
     exit;
 }
 

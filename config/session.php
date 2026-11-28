@@ -30,8 +30,8 @@ if (!function_exists('csrf_token')) {
 
 // Base path: "/Game" when running from XAMPP's /Game folder, "" on a root deployment.
 if (!defined('BASE')) {
-    $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
-    define('BASE', strpos($script, '/Game/') !== false ? '/Game' : '');
+    $docRoot = rtrim(str_replace('\\', '/', (string)($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+    define('BASE', is_file($docRoot . '/Game/index.php') ? '/Game' : '');
 }
 
 // Rewrite hardcoded /Game/ URLs in rendered HTML/JS to the active base path.

@@ -175,7 +175,7 @@
 .profile-menu {
   position: fixed;
   top: calc(var(--header-h) + 8px);
-  right: max(16px, calc(50vw - 240px + 16px));
+  right: 16px;
   z-index: 90;
   width: 236px;
   padding: 10px;
