@@ -4,11 +4,16 @@
 (function () {
   'use strict';
 
-  const BASE = window.BASE || '';
+  // Derive base from this script's own URL: works at domain root or in /Game.
+  let BASE = window.BASE || '';
+  const scripts = document.getElementsByTagName('script');
+  const selfSrc = (document.currentScript && document.currentScript.src) || (scripts[scripts.length - 1] && scripts[scripts.length - 1].src) || '';
+  if (selfSrc) BASE = selfSrc.replace(/\/assets\/js\/core\.js.*$/, '');
   const API_BASE = BASE + '/api';
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
-  const LOGIN_URL = window.WX_LOGIN || (BASE + '/user/login.php');
+  const isAdmin = (window.WX_LOGIN || '').indexOf('/admin/') !== -1 || (location.pathname || '').indexOf('/admin/') !== -1;
+  const LOGIN_URL = BASE + (isAdmin ? '/admin/login.php' : '/user/login.php');
 
   const inrFormatter = new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: 2,

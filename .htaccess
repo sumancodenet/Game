@@ -5,11 +5,7 @@ RewriteEngine On
 RewriteRule ^(config|services|games|sql)/ - [F,L]
 
 # API routing: /api/user/game -> api/index.php?route=user/game
-# Skip real files (e.g. api/index.php) to avoid an internal redirect loop.
+# Relative to this .htaccess folder, so it works at domain root or in /Game.
+# !-f prevents rewriting the real api/index.php itself (redirect loop).
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{DOCUMENT_ROOT}/Game -d
-RewriteRule ^api/(.+)$ /Game/api/index.php?route=$1 [QSA,L]
-
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{DOCUMENT_ROOT}/Game !-d
-RewriteRule ^api/(.+)$ /api/index.php?route=$1 [QSA,L]
+RewriteRule ^api/(.+)$ api/index.php?route=$1 [QSA,L]
