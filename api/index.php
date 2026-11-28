@@ -109,8 +109,10 @@ try {
         http_response_code(500);
         header('Content-Type: application/json; charset=utf-8');
     }
+    error_log('[api] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     echo json_encode([
         'success' => false,
         'message' => 'Something went wrong. Please try again.',
+        'debug' => $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(),
     ]);
 }

@@ -79,7 +79,7 @@ if ($action === 'register') {
     } catch (Throwable $e) {
         // Migration not applied yet — registration should still succeed.
     }
-    session_regenerate_id(true);
+    try { session_regenerate_id(true); } catch (Throwable $e) { /* session backend may be read-only */ }
     $_SESSION['user_id'] = $userId;
     $_SESSION['user_role'] = 'user';
     $_SESSION['username'] = $username;
@@ -132,7 +132,7 @@ if ($action === 'login') {
     }
 
     unset($_SESSION['login_attempts'], $_SESSION['login_locked_until']);
-    session_regenerate_id(true);
+    try { session_regenerate_id(true); } catch (Throwable $e) { /* session backend may be read-only */ }
     $_SESSION['user_id'] = (int)$user['id'];
     $_SESSION['user_role'] = 'user';
     $_SESSION['username'] = (string)$user['username'];
