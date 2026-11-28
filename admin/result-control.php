@@ -1,86 +1,177 @@
 <?php
-// admin\result-control.php — Force next round result
-require_once __DIR__ . '/../config/session.php';
-if (empty($_SESSION['user_id']) || $_SESSION['user_role'] !== 'admin') header('Location: /Game/admin/login.php');
+// admin/result-control.php — Forced result and round control
+$pageTitle = 'Result control';
+$pageSub = 'Force or clear round results, apply numbers to upcoming rounds';
+$activeAdminNav = 'result-control';
+require_once __DIR__ . '/includes/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Result Control — Admin</title>
-<link rel="stylesheet" href="/Game/assets/css/style.css">
-</head>
-<body>
-<div class="admin-container">
-  <div class="admin-header">
-    <h1>Result Control</h1>
-    <a href="/Game/admin/dashboard.php" class="btn btn-brand" style="padding:8px 14px;font-size:13px;">← Back</a>
+<div class="page-intro anim-up">
+  <div>
+    <h1 class="page-intro-title">Result control</h1>
+    <p class="page-intro-sub">Force outcomes and manage live rounds.</p>
   </div>
-  <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:24px;">
-    <div class="stat-card">
-      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:16px;">Pick a number (0-9)</div>
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;" id="number-buttons"></div>
-      <div style="margin-top:14px;padding:10px;background:#FEF4E8;border-radius:8px;font-size:12px;color:#F5A64B;">
-        The override applies to the next round only and clears automatically after the result is declared.
+  <div class="page-intro-actions">
+    <a class="btn btn-ghost btn-sm" href="/Game/admin/dashboard.php"><?= icon('dashboard', 'icon icon-sm') ?> Back</a>
+  </div>
+</div>
+
+<div class="panel anim-up delay-1">
+  <form class="result-layout">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">Forced result for next round</div>
+        <div class="panel-sub" id="result-notes">Leave blank to use normal result generation.</div>
+      </div>
+      <div class="panel-actions">
+        <button class="btn btn-primary" type="button" id="apply-now" <?= !isset($_GET['forced']) ? 'disabled' : '' ?>>
+          <?= icon('play', 'icon icon-sm') ?> Apply now and settle</button>
+        <button class="btn btn-ghost" type="button" id="clear-forced"><?= icon('delete', 'icon icon-sm') ?> Clear forced result</button>
       </div>
     </div>
-    <div class="stat-card">
-      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:16px;">Preview & Apply</div>
-      <div style="background:#F2EFFA;border-radius:16px;padding:20px;text-align:center;">
-        <div id="preview-number" style="width:60px;height:60px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:24px;margin:0 auto 16px;background:#7964F5;">5</div>
-        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;">
-          <span id="preview-color" class="badge" style="padding:4px 12px;">Green</span>
-          <span id="preview-size" class="badge badge-neutral" style="padding:4px 12px;">Small</span>
+
+    <div class="number-picker">
+      <?php foreach (['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as $num): ?>
+        <div class="picker-tile<?= isset($forced['number']) && $forced['number'] == $num ? ' active' : '' ?>"
+             data-number="<?= $num ?>">
+          <span class="num"><?= $num ?></span>
+          <span class="tone"></span>
         </div>
-        <p id="preview-text" style="font-size:11px;color:var(--muted);margin-bottom:16px;">Number 5 · Green · Small</p>
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-outline" style="flex:1;" onclick="clearResult()">Clear</button>
-          <button class="btn btn-brand" style="flex:1;" onclick="forceResult()">Force Result</button>
-        </div>
+      <?php endforeach; ?>
+    </div>
+
+    <div class="preview-card">
+      <div class="preview-ball-wrap"><span class="preview-ball" id="preview-ball">?</span></div>
+      <div class="preview-meta">
+        <span class="preview-color" id="preview-color">—</span>
+        <span class="preview-size" id="preview-size">—</span>
       </div>
+      <div class="preview-note" id="preview-note">Awaiting selection...</div>
+    </div>
+  </form>
+</div>
+
+<div class="forced-status active" id="forced-status">
+  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+  <span>Forced result active: <strong id="forced-number">#--</strong> · <span id="forced-color">Red</strong> · <span id="forced-size">Small</strong></span> — applies to the next settled round.</span>
+</div>
+
+<div class="panel anim-up delay-1" style="margin-top:24px;">
+  <div class="panel-head">
+    <div>
+      <div class="panel-title">Recent results</div>
+      <span class="badge badge-brand">Last 10</span>
+    </div>
+    <a class="section-link" href="/Game/admin/result-control.php">View all <?= icon('chevron-right', 'icon icon-xs') ?></a>
+  </div>
+  <div class="panel-body">
+    <div class="h-scroll" id="recent-results">
+      <span class="fs-11 text-muted">Loading…</span>
     </div>
   </div>
 </div>
-<script src="/Game/assets/js/app.js"></script>
+
 <script>
-let selectedNum = 5;
-const btnsContainer = document.getElementById('number-buttons');
-for (let i = 0; i <= 9; i++) {
-  const b = document.createElement('button');
-  b.textContent = i;
-  b.className = i === selectedNum ? 'btn-brand' : 'btn btn-outline';
-  b.style.padding = '14px 8px';
-  b.style.fontSize = '18px';
-  b.style.fontWeight = '700';
-  b.onclick = () => { selectedNum = i; updatePreview(); document.querySelectorAll('#number-buttons button').forEach(x => x.className = i === selectedNum ? 'btn-brand' : 'btn btn-outline'); b.className = 'btn-brand'; };
-  btnsContainer.appendChild(b);
-}
-function getColor(n) { return n === 0 || n === 5 ? 'violet' : n % 2 === 0 ? 'red' : 'green'; }
-function getSize(n) { return n >= 5 ? 'big' : 'small'; }
-function updatePreview() {
-  const color = getColor(selectedNum);
-  const size = getSize(selectedNum);
-  document.getElementById('preview-number').textContent = selectedNum;
-  document.getElementById('preview-number').style.background = colorHex(color);
-  document.getElementById('preview-color').textContent = color;
-  document.getElementById('preview-color').className = 'badge ' + {green:'badge-success',red:'badge-danger',violet:'badge-neutral'}[color];
-  document.getElementById('preview-size').textContent = size;
-  document.getElementById('preview-text').textContent = `Number ${selectedNum} · ${color} · ${size}`;
-}
-async function forceResult() {
-  const color = getColor(selectedNum);
-  const size = getSize(selectedNum);
-  const d = await api('/admin/result-control', { gameType: 'color_prediction', result: { number: selectedNum, color, size } });
-  if (d.success) { showToast('Result override saved for next round.'); }
-  else showToast(d.message || 'Failed', 'error');
-}
-async function clearResult() {
-  const d = await api('/admin/result-control', { gameType: 'color_prediction' }, 'DELETE');
-  if (d.success) { showToast('Forced result cleared.'); }
-  else showToast(d.message || 'Failed', 'error');
-}
-updatePreview();
+(function () {
+  'use strict';
+
+  function loadForced() {
+    request('/admin/resultControl?forced=1').then(function (data) {
+      if (!data || !data.success) return;
+      const forced = data.forced;
+      const forcedEl = document.getElementById('forced-status');
+      if (forced && forced.number !== undefined) {
+        forcedEl.classList.add('active');
+        document.getElementById('forced-number').textContent = '#' + forced.number;
+        document.getElementById('forced-color').textContent = forced.color || '—';
+        document.getElementById('forced-size').textContent = forced.size || '—';
+        document.getElementById('apply-now').disabled = false;
+      } else {
+        forcedEl.classList.remove('active');
+        document.getElementById('forced-number').textContent = '--';
+        document.getElementById('forced-color').textContent = '—';
+        document.getElementById('forced-size').textContent = '—';
+        document.getElementById('apply-now').disabled = true;
+      }
+    });
+  }
+
+  function loadRecent() {
+    request('/admin/resultControl').then(function (data) {
+      if (!data || !data.success) return;
+      const recent = data.recent || [];
+      const wrap = document.getElementById('recent-results');
+      if (recent.length === 0) {
+        wrap.innerHTML = '<span class="fs-11 text-muted">No completed rounds yet.</span>';
+        return;
+      }
+      wrap.innerHTML = recent.slice(0, 10).map(function (r) {
+        return '<span class="ball ball-sm ' + WX.ballClass(r.result.color) + '" title="Round ' + r.round_no + '">' + esc(r.result.number) + '</span>';
+      }).join('');
+      document.getElementById('color-red').textContent = data.color_mix.red || 0;
+      document.getElementById('color-green').textContent = data.color_mix.green || 0;
+      document.getElementById('color-violet').textContent = data.color_mix.violet || 0;
+      const total = (data.color_mix.red || 0) + (data.color_mix.green || 0) + (data.color_mix.violet || 0);
+      document.getElementById('color-total').textContent = total + ' rounds';
+      const redPct = total ? Math.round((data.color_mix.red / total) * 100) : 0;
+      document.getElementById('color-red-pct').textContent = redPct + '%';
+      if (!total) return;
+      const redDeg = (data.color_mix.red / total) * 360;
+      const greenDeg = redDeg + (data.color_mix.green / total) * 360;
+      document.getElementById('color-donut').style.background = 'conic-gradient(var(--red) 0deg ' + redDeg + 'deg, var(--green) ' + redDeg + 'deg ' + greenDeg + 'deg, var(--violet) ' + greenDeg + 'deg 360deg)';
+    });
+  }
+
+  async function applyNow() {
+    const btn = document.getElementById('apply-now');
+    setLoading(btn, true);
+    const data = await api('/admin/resultControl', { action: 'apply-now' });
+    setLoading(btn, false);
+    if (data && data.success) {
+      showToast('Round settled with result ' + data.result.number + ' (' + data.result.color + ' / ' + data.result.size + ')', 'success');
+      loadForced();
+      loadRecent();
+    } else {
+      showToast((data && data.message) || 'Apply failed', 'error');
+    }
+  }
+
+  async function clearForced() {
+    const data = await api('/admin/resultControl', { action: 'clear' });
+    if (data && data.success) {
+      showToast('Forced result cleared', 'success');
+      loadForced();
+      loadRecent();
+    } else {
+      showToast((data && data.message) || 'Clear failed', 'error');
+    }
+  }
+
+  function selectNumber(num) {
+    // Update UI
+    document.querySelectorAll('.picker-tile').forEach(function (el) { el.classList.remove('active'); });
+    event.target.closest('.picker-tile').classList.add('active');
+    document.getElementById('preview-ball').textContent = num;
+    document.getElementById('preview-note').textContent = 'Result: #' + num;
+
+    // Build result from roundEngine helper
+    const result = resultForNumber(num);
+    document.getElementById('preview-color').textContent = result.color;
+    document.getElementById('preview-size').textContent = result.size;
+    document.querySelector('.picker-tile.active .tone').innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadForced();
+    loadRecent();
+
+    // Color picker tiles
+    document.querySelectorAll('.picker-tile').forEach(function (el) {
+      el.addEventListener('click', function () { selectNumber(el.getAttribute('data-number')); });
+    });
+
+    document.getElementById('apply-now').addEventListener('click', applyNow);
+    document.getElementById('clear-forced').addEventListener('click', clearForced);
+  });
+})();
 </script>
-</body>
-</html>
+<?php require_once __DIR__ . '/includes/foot.php'; ?>

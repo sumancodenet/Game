@@ -1,101 +1,223 @@
 <?php
-// services/roundEngine.php — Round lifecycle & settlement (lazy, called on each game request)
+/**
+ * services/roundEngine.php — Round lifecycle and settlement.
+ * The engine is lazy: tick() is called on game requests and closes/settles
+ * any expired round before returning the live one.
+ */
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../games/colorPrediction.php';
 require_once __DIR__ . '/wallet.php';
 
-function getSetting($pdo, $key, $default = null) {
-    $stmt = $pdo->prepare('SELECT value FROM settings WHERE `key` = ?');
-    $stmt->execute([$key]);
-    $row = $stmt->fetch();
-    return $row ? $row['value'] : $default;
-}
-
-function getRoundDuration($pdo) {
-    $v = getSetting($pdo, 'round_duration', $_ENV['ROUND_DURATION'] ?? 60);
-    return (int)$v;
-}
-
-function createRound($pdo, $gameType) {
-    $dur = getRoundDuration($pdo);
-    $now = new DateTime();
-    $end = clone $now;
-    $end->modify("+$dur seconds");
-    $stmt = $pdo->prepare('INSERT INTO game_rounds (game_type, round_no, status, started_at, betting_ends_at) VALUES (?,?,?,?,?)');
-    $stmt->execute([$gameType, 0, 'betting', $now->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s')]);
-    $id = (int)$pdo->lastInsertId();
-    $pdo->prepare('UPDATE game_rounds SET round_no = ? WHERE id = ?')->execute([$id, $id]);
-    return ['id' => $id, 'gameType' => $gameType, 'duration' => $dur, 'bettingEnds' => $end->format('Y-m-d H:i:s')];
-}
-
-function closeAndSettle($pdo, $roundId, $gameType) {
-    // Forced result?
-    $stmt = $pdo->prepare('SELECT value FROM settings WHERE `key` = ?');
-    $stmt->execute(['forced_result_' . $gameType]);
-    $frow = $stmt->fetch();
-    $forced = null;
-    if ($frow) {
-        $forced = json_decode($frow['value'], true);
-        $pdo->prepare('DELETE FROM settings WHERE `key` = ?')->execute(['forced_result_' . $gameType]);
+if (!function_exists('getSetting')) {
+    function getSetting(PDO $pdo, string $key, $default = null)
+    {
+        $stmt = $pdo->prepare('SELECT `value` FROM settings WHERE `key` = ? LIMIT 1');
+        $stmt->execute([$key]);
+        $row = $stmt->fetch();
+        return $row ? $row['value'] : $default;
     }
+}
 
-    $profitMode = (getSetting($pdo, 'profit_mode', $_ENV['PROFIT_MODE'] ?? 'on') === 'on');
+if (!function_exists('getRoundDuration')) {
+    function getRoundDuration(PDO $pdo): int
+    {
+        $value = (int)getSetting($pdo, 'round_duration', 60);
+        return max(15, min(600, $value ?: 60));
+    }
+}
 
-    $finish = function($result) use ($pdo, $roundId, $gameType) {
-        $stmt = $pdo->prepare('UPDATE game_rounds SET status = ?, result = ?, ended_at = NOW() WHERE id = ?');
-        $stmt->execute(['result', json_encode($result), $roundId]);
-        $stmt = $pdo->prepare('SELECT * FROM bets WHERE round_id = ? AND status = "pending"');
-        $stmt->execute([$roundId]);
-        $bets = $stmt->fetchAll();
-        foreach ($bets as $b) {
-            $win = isWin($b['selection'], $result);
-            if ($win) {
-                $mult = multiplier($b['selection']);
-                $payout = (float)$b['amount'] * $mult;
-                $stmt = $pdo->prepare('UPDATE bets SET status = "won", payout = ? WHERE id = ?');
-                $stmt->execute([$payout, $b['id']]);
-                try {
-                    credit($pdo, (int)$b['user_id'], $payout, 'win', 'round:' . $roundId, 'Win ' . $b['game_type']);
-                } catch (Exception $e) {
-                    error_log('[settle] credit failed: ' . $e->getMessage());
+if (!function_exists('createRound')) {
+    function createRound(PDO $pdo, string $gameType): array
+    {
+        $duration = getRoundDuration($pdo);
+        $startedAt = new DateTimeImmutable('now');
+        $endsAt = $startedAt->modify('+' . $duration . ' seconds');
+
+        $stmt = $pdo->prepare('INSERT INTO game_rounds (game_type, round_no, status, started_at, betting_ends_at) VALUES (?,?,?,?,?)');
+        $stmt->execute([
+            $gameType,
+            0,
+            'betting',
+            $startedAt->format('Y-m-d H:i:s'),
+            $endsAt->format('Y-m-d H:i:s'),
+        ]);
+        $id = (int)$pdo->lastInsertId();
+        $pdo->prepare('UPDATE game_rounds SET round_no = ? WHERE id = ?')->execute([$id, $id]);
+
+        return [
+            'id' => $id,
+            'game_type' => $gameType,
+            'round_no' => $id,
+            'status' => 'betting',
+            'result' => null,
+            'started_at' => $startedAt->format('Y-m-d H:i:s'),
+            'betting_ends_at' => $endsAt->format('Y-m-d H:i:s'),
+            'ended_at' => null,
+            'duration' => $duration,
+        ];
+    }
+}
+
+if (!function_exists('closeAndSettle')) {
+    /**
+     * Settle a round atomically. Returns the final result array.
+     */
+    function closeAndSettle(PDO $pdo, int $roundId, string $gameType): array
+    {
+        $startedHere = false;
+        if (!$pdo->inTransaction()) {
+            $pdo->beginTransaction();
+            $startedHere = true;
+        }
+
+        try {
+            $stmt = $pdo->prepare('SELECT * FROM game_rounds WHERE id = ? AND game_type = ? FOR UPDATE');
+            $stmt->execute([$roundId, $gameType]);
+            $round = $stmt->fetch();
+            if (!$round) {
+                throw new RuntimeException('Round not found');
+            }
+
+            if ($round['status'] === 'result' && !empty($round['result'])) {
+                $existing = json_decode((string)$round['result'], true);
+                if ($startedHere) {
+                    $pdo->commit();
                 }
+                return is_array($existing) ? $existing : [];
+            }
+
+            // Forced result (admin control) applies to exactly one round.
+            $forced = null;
+            $stmt = $pdo->prepare('SELECT `value` FROM settings WHERE `key` = ? LIMIT 1');
+            $stmt->execute(['forced_result_' . $gameType]);
+            $forcedRow = $stmt->fetch();
+            if ($forcedRow && $forcedRow['value'] !== '') {
+                $decoded = json_decode((string)$forcedRow['value'], true);
+                if (is_array($decoded) && isset($decoded['number'])) {
+                    $forced = [
+                        'number' => (int)$decoded['number'],
+                        'color' => (string)($decoded['color'] ?? ''),
+                        'size' => (string)($decoded['size'] ?? ''),
+                    ];
+                    if ($forced['color'] === '' || $forced['size'] === '') {
+                        $forced = resultForNumber($forced['number']);
+                    }
+                }
+                $pdo->prepare('DELETE FROM settings WHERE `key` = ?')->execute(['forced_result_' . $gameType]);
+            }
+
+            $stmt = $pdo->prepare('SELECT * FROM bets WHERE round_id = ? AND status = "pending" FOR UPDATE');
+            $stmt->execute([$roundId]);
+            $bets = $stmt->fetchAll();
+
+            if ($forced) {
+                $result = $forced;
+            } elseif ((string)getSetting($pdo, 'profit_mode', 'on') === 'on') {
+                $minProfit = (float)getSetting($pdo, 'min_profit', 1);
+                $topProbability = (float)getSetting($pdo, 'profit_top_probability', 0.7);
+                $result = profitResult($bets, $minProfit, $topProbability);
             } else {
-                $stmt = $pdo->prepare('UPDATE bets SET status = "lost", payout = 0 WHERE id = ?');
-                $stmt->execute([$b['id']]);
+                $result = generateResult();
+            }
+
+            $stmt = $pdo->prepare('UPDATE game_rounds SET status = "result", result = ?, ended_at = NOW() WHERE id = ? AND status <> "result"');
+            $stmt->execute([json_encode($result), $roundId]);
+            if ($stmt->rowCount() === 0) {
+                // Another worker settled it first.
+                $stmt = $pdo->prepare('SELECT result FROM game_rounds WHERE id = ?');
+                $stmt->execute([$roundId]);
+                $row = $stmt->fetch();
+                if ($startedHere) {
+                    $pdo->commit();
+                }
+                $decoded = $row ? json_decode((string)$row['result'], true) : null;
+                return is_array($decoded) ? $decoded : $result;
+            }
+
+            $updateBet = $pdo->prepare('UPDATE bets SET status = ?, payout = ? WHERE id = ?');
+            foreach ($bets as $bet) {
+                $win = isWin((string)$bet['selection'], $result);
+                if ($win) {
+                    $payout = round((float)$bet['amount'] * multiplier((string)$bet['selection']), 2);
+                    $updateBet->execute(['won', $payout, $bet['id']]);
+                    credit(
+                        $pdo,
+                        (int)$bet['user_id'],
+                        $payout,
+                        'win',
+                        'round:' . $roundId,
+                        'Win on ' . $bet['selection'],
+                        false
+                    );
+                } else {
+                    $updateBet->execute(['lost', 0, $bet['id']]);
+                }
+            }
+
+            if ($startedHere) {
+                $pdo->commit();
+            }
+            return $result;
+        } catch (Throwable $e) {
+            if ($startedHere && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+}
+
+if (!function_exists('tick')) {
+    /**
+     * Return the current betting round, settling and replacing an expired one.
+     * Uses a MySQL advisory lock so concurrent polls cannot double-settle.
+     */
+    function tick(PDO $pdo, string $gameType): ?array
+    {
+        $lockName = 'wx_round_' . preg_replace('/[^a-z0-9_]/i', '', $gameType);
+        $hasLock = false;
+        try {
+            $stmt = $pdo->prepare('SELECT GET_LOCK(?, 5)');
+            $stmt->execute([$lockName]);
+            $hasLock = ((int)$stmt->fetchColumn()) === 1;
+
+            $stmt = $pdo->prepare('SELECT * FROM game_rounds WHERE game_type = ? ORDER BY id DESC LIMIT 1');
+            $stmt->execute([$gameType]);
+            $round = $stmt->fetch();
+
+            if (!$round) {
+                return createRound($pdo, $gameType);
+            }
+
+            $now = time();
+            $endsAt = strtotime((string)$round['betting_ends_at']);
+
+            if ($round['status'] === 'betting' && $endsAt !== false && $now >= $endsAt) {
+                $pdo->prepare('UPDATE game_rounds SET status = "closed" WHERE id = ? AND status = "betting"')
+                    ->execute([$round['id']]);
+                closeAndSettle($pdo, (int)$round['id'], $gameType);
+                return createRound($pdo, $gameType);
+            }
+
+            if (in_array($round['status'], ['closed', 'result'], true)) {
+                return createRound($pdo, $gameType);
+            }
+
+            return $round;
+        } catch (Throwable $e) {
+            error_log('[roundEngine] ' . $e->getMessage());
+            // Fall back to the latest round if settlement fails.
+            $stmt = $pdo->prepare('SELECT * FROM game_rounds WHERE game_type = ? ORDER BY id DESC LIMIT 1');
+            $stmt->execute([$gameType]);
+            return $stmt->fetch() ?: null;
+        } finally {
+            if ($hasLock) {
+                try {
+                    $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+                } catch (Throwable $e) {
+                    // ignore
+                }
             }
         }
-        return $result;
-    };
-
-    if ($forced) {
-        return $finish($forced);
     }
-
-    if ($profitMode) {
-        $stmt = $pdo->prepare('SELECT * FROM bets WHERE round_id = ? AND status = "pending"');
-        $stmt->execute([$roundId]);
-        $bets = $stmt->fetchAll();
-        $minProfit = (float)(getSetting($pdo, 'min_profit', $_ENV['MIN_PROFIT'] ?? 1));
-        $topProb = (float)(getSetting($pdo, 'profit_top_probability', 0.7));
-        $result = profitResult($bets, $minProfit, $topProb);
-        return $finish($result);
-    } else {
-        return $finish(generateResult());
-    }
-}
-
-function tick($pdo, $gameType) {
-    $stmt = $pdo->query("SELECT * FROM game_rounds WHERE game_type = '$gameType' ORDER BY id DESC LIMIT 1");
-    $round = $stmt->fetch();
-    $now = new DateTime();
-    if (!$round || $round['status'] !== 'betting') {
-        return createRound($pdo, $gameType);
-    }
-    $ends = new DateTime($round['betting_ends_at']);
-    if ($now >= $ends) {
-        $pdo->prepare('UPDATE game_rounds SET status = "closed" WHERE id = ?')->execute([$round['id']]);
-        closeAndSettle($pdo, (int)$round['id'], $gameType);
-        return null;
-    }
-    return $round;
 }

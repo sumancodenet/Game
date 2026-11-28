@@ -58,7 +58,7 @@ async function loadUsers() {
   });
 }
 async function adjustBalance(id) {
-  const amt = prompt('Enter amount to adjust (positive to credit, negative to debit):');
+  const amt = await promptDialog('Enter amount to adjust (positive to credit, negative to debit):');
   if (amt === null) return;
   const mode = parseFloat(amt) < 0 ? 'debit' : 'credit';
   const d = await api('/admin/users', { action: 'balance', id, amount: Math.abs(amt), mode });
@@ -66,7 +66,7 @@ async function adjustBalance(id) {
   else showToast(d.message || 'Failed', 'error');
 }
 async function toggleStatus(id, newStatus) {
-  if (!confirm('Change status to ' + newStatus + '?')) return;
+  if (!(await confirmDialog('Change status to ' + newStatus + '?'))) return;
   const d = await api('/admin/users', { action: 'status', id, status: newStatus });
   if (d.success) { showToast('Status updated'); loadUsers(); }
   else showToast(d.message || 'Failed', 'error');

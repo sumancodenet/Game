@@ -1,87 +1,115 @@
 <?php
-// api/webhook.php — EasyPay webhook/callback
+/**
+ * api/webhook.php — UPI / EasyPay callback handler.
+ * Authenticated by HMAC signature when EASYPAY_SECRET_KEY is configured.
+ */
 require_once __DIR__ . '/../config/db.php';
-require_once __DIR__ . '/../config/session.php';
+require_once __DIR__ . '/../config/helpers.php';
 require_once __DIR__ . '/../services/wallet.php';
 
-function verifyCallback($payload, $secretKey) {
-    $sig = $payload['signature'] ?? '';
-    $fields = explode(',', $payload['signature_fields'] ?? '');
-    $str = '';
-    foreach ($fields as $k) {
-        $str .= $k . '=' . ($payload[$k] ?? '') . '&';
+if (!function_exists('webhook_verify')) {
+    function webhook_verify(array $payload, string $secret): bool
+    {
+        $signature = (string)($payload['signature'] ?? '');
+        if ($signature === '') {
+            return false;
+        }
+        $fields = array_filter(explode(',', (string)($payload['signature_fields'] ?? '')));
+        if (!$fields) {
+            $fields = ['orderId', 'transactionId', 'status', 'amount'];
+        }
+        $parts = [];
+        foreach ($fields as $field) {
+            $field = trim($field);
+            $parts[] = $field . '=' . (string)($payload[$field] ?? '');
+        }
+        $expected = hash_hmac('sha256', implode('&', $parts), $secret);
+        return hash_equals($expected, $signature);
     }
-    $str = rtrim($str, '&');
-    $expected = hash_hmac('sha256', $str, $secretKey);
-    return hash_equals($expected, $sig);
 }
 
-if ($method === 'POST' && $section === 'webhook' && $resource === 'easypay') {
-    $payload = $input;
-    error_log('[easypay webhook] payload=' . json_encode($payload));
-    $secret = $_ENV['EASYPAY_SECRET_KEY'] ?? '';
-    $event = strtolower($payload['event'] ?? $payload['type'] ?? $payload['eventType'] ?? '');
-    $status = strtolower($payload['status'] ?? $payload['paymentStatus'] ?? $payload['payment_status'] ?? '');
-    $transactionType = strtolower($payload['transactionType'] ?? $payload['transaction_type'] ?? 'payin');
-    $orderId = $payload['orderId'] ?? $payload['order_id'] ?? $payload['merchantOrderId'] ?? null;
-    $transactionId = $payload['transactionId'] ?? $payload['transaction_id'] ?? null;
+if ($method !== 'POST' || $section !== 'webhook' || $resource !== 'easypay') {
+    http_response_code(404);
+    echo 'not found';
+    exit;
+}
 
-    if (!$orderId) {
-        http_response_code(400);
-        echo 'orderId required';
-        exit;
-    }
+$payload = is_array($input) ? $input : [];
+$secret = (string)($_ENV['EASYPAY_SECRET_KEY'] ?? getenv('EASYPAY_SECRET_KEY') ?: '');
+if ($secret !== '' && !webhook_verify($payload, $secret)) {
+    http_response_code(401);
+    echo 'bad signature';
+    exit;
+}
 
-    $isSuccess = in_array($status, ['success','completed','paid','approved','captured','settled']);
-    $isFailed = in_array($status, ['failed','rejected','cancelled','canceled','expired']);
-    $isSubmitted = strpos($event, 'submitted') !== false || in_array($status, ['submitted','initiated','pending']);
+$event = strtolower((string)($payload['event'] ?? $payload['type'] ?? $payload['eventType'] ?? ''));
+$status = strtolower((string)($payload['status'] ?? $payload['paymentStatus'] ?? $payload['payment_status'] ?? ''));
+$transactionType = strtolower((string)($payload['transactionType'] ?? $payload['transaction_type'] ?? 'payin'));
+$orderId = (string)($payload['orderId'] ?? $payload['order_id'] ?? $payload['merchantOrderId'] ?? '');
+$transactionId = (string)($payload['transactionId'] ?? $payload['transaction_id'] ?? '');
 
-    if ($isSubmitted && !$isSuccess && !$isFailed) {
-        $stmt = $pdo->prepare('UPDATE payment_orders SET status = IF(status = "success", status, "initiated"), transaction_id = COALESCE(?, transaction_id) WHERE order_id = ?');
-        $stmt->execute([$transactionId, $orderId]);
-        http_response_code(200);
-        exit;
-    }
+if ($orderId === '') {
+    http_response_code(400);
+    echo 'orderId required';
+    exit;
+}
 
-    if ($secret) {
-        if (!verifyCallback($payload, $secret)) {
-            http_response_code(401);
-            echo 'bad signature';
-            exit;
-        }
-    }
+$isSuccess = in_array($status, ['success', 'completed', 'paid', 'approved', 'captured', 'settled'], true);
+$isFailed = in_array($status, ['failed', 'rejected', 'cancelled', 'canceled', 'expired'], true);
+$isSubmitted = strpos($event, 'submitted') !== false || in_array($status, ['submitted', 'initiated', 'pending'], true);
 
-    $stmt = $pdo->prepare('SELECT * FROM payment_orders WHERE order_id = ?');
+error_log('[easypay webhook] ' . json_encode(['order' => $orderId, 'status' => $status, 'event' => $event, 'type' => $transactionType]));
+
+try {
+    $pdo->beginTransaction();
+    $stmt = $pdo->prepare('SELECT * FROM payment_orders WHERE order_id = ? FOR UPDATE');
     $stmt->execute([$orderId]);
     $order = $stmt->fetch();
     if (!$order) {
+        $pdo->commit();
         http_response_code(200);
+        echo 'ignored';
         exit;
     }
 
     if ($isSuccess) {
-        if ($order['status'] === 'success') {
-            http_response_code(200);
-            exit;
-        }
-        $stmt = $pdo->prepare('UPDATE payment_orders SET status = "success", transaction_id = COALESCE(?, transaction_id) WHERE id = ?');
-        $stmt->execute([$transactionId, $order['id']]);
-        if ($transactionType !== 'payout') {
-            try {
-                credit($pdo, (int)$order['user_id'], (float)$order['amount'], 'deposit', $orderId, 'Deposit via EasyPay');
-            } catch (Exception $e) {
-                error_log('[webhook] credit failed: ' . $e->getMessage());
+        if ($order['status'] !== 'success') {
+            $stmt = $pdo->prepare('UPDATE payment_orders SET status = "success", transaction_id = COALESCE(NULLIF(?, ""), transaction_id), raw_response = ?, updated_at = NOW() WHERE id = ?');
+            $stmt->execute([$transactionId, json_encode($payload), $order['id']]);
+            if ($transactionType !== 'payout') {
+                credit($pdo, (int)$order['user_id'], (float)$order['amount'], 'deposit', $orderId, 'Deposit via UPI', false);
             }
         }
+        $pdo->commit();
         http_response_code(200);
-        exit;
-    } elseif ($isFailed) {
-        $stmt = $pdo->prepare('UPDATE payment_orders SET status = "failed", transaction_id = COALESCE(?, transaction_id) WHERE id = ?');
-        $stmt->execute([$transactionId, $order['id']]);
-        http_response_code(200);
-        exit;
-    } else {
-        http_response_code(200);
+        echo 'ok';
         exit;
     }
+
+    if ($isFailed) {
+        if ($order['status'] !== 'success') {
+            $stmt = $pdo->prepare('UPDATE payment_orders SET status = "failed", transaction_id = COALESCE(NULLIF(?, ""), transaction_id), raw_response = ?, updated_at = NOW() WHERE id = ?');
+            $stmt->execute([$transactionId, json_encode($payload), $order['id']]);
+        }
+        $pdo->commit();
+        http_response_code(200);
+        echo 'ok';
+        exit;
+    }
+
+    if ($isSubmitted && $order['status'] === 'pending') {
+        $stmt = $pdo->prepare('UPDATE payment_orders SET status = "initiated", transaction_id = COALESCE(NULLIF(?, ""), transaction_id), raw_response = ?, updated_at = NOW() WHERE id = ?');
+        $stmt->execute([$transactionId, json_encode($payload), $order['id']]);
+    }
+
+    $pdo->commit();
+    http_response_code(200);
+    echo 'ok';
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log('[easypay webhook] ' . $e->getMessage());
+    http_response_code(500);
+    echo 'error';
 }

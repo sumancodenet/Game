@@ -1,111 +1,207 @@
 <?php
-// user\home.php — User dashboard/home
-require_once __DIR__ . '/../config/session.php';
-if (empty($_SESSION['user_id'])) header('Location: /Game/user/login.php');
+// user/home.php — Player dashboard
+$pageTitle = 'Home';
+$activeNav = 'home';
+require_once __DIR__ . '/includes/head.php';
+
+$hour = (int)date('G');
+$greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Home — WinX</title>
-<link rel="stylesheet" href="/Game/assets/css/style.css">
-</head>
-<body>
-<div class="container">
-  <div class="page active" id="home-page">
-    <header class="bg-gradient-to-r from-[#7b6bb8] to-[#9a8ad0] px-16 pt-16 pb-38 rounded-b-26" style="padding:16px; padding-bottom:38px; border-radius:0 0 26px 26px; background:linear-gradient(to right,#7b6bb8,#9a8ad0); color:#fff;">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span style="width:38px;height:38px;background:#F5C542;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;">W</span>
-          <span style="font-size:21px;font-weight:800;color:#fff;">WinX</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <a href="/Game/user/wallet.php" style="width:38px;height:38px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;">💰</a>
-          <a href="/Game/user/login.php?logout=1" style="width:38px;height:38px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;">🚪</a>
-        </div>
-      </div>
-    </header>
-    <div style="padding:16px;">
-      <div class="card">
-        <div class="balance-row">
-          <span class="balance-big balance-val">₹0.00</span>
-          <button class="refresh" onclick="loadBalance()" title="Refresh">🔄</button>
-        </div>
-        <p class="balance-label">Wallet Balance</p>
-        <div class="grid-4">
-          <button class="btn-green" onclick="location.href='/Game/user/wallet.php?action=deposit'">Deposit</button>
-          <button class="btn-red" onclick="location.href='/Game/user/wallet.php?action=withdraw'">Withdraw</button>
-        </div>
-      </div>
-      <div style="height:42px;background:#F2EFFA;border:1px solid #E6E0F8;border-radius:50px;display:flex;align-items:center;gap:8px;padding:0 12px;margin-bottom:16px;">
-        <span style="width:26px;height:26px;background:#7964F5;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;">📢</span>
-        <p style="flex:1;font-size:11px;color:#6B6480;">Welcome to WinX! Play responsibly. 18+ only.</p>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
-        <button class="btn" onclick="location.href='/Game/user/game.php'" style="flex-direction:column;gap:6px;padding:14px 6px;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:none;cursor:pointer;">
-          <span style="width:38px;height:38px;background:#F1EDFE;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#7964F5;font-size:19px;">🎮</span>
-          <span style="font-size:11px;font-weight:600;color:#4A4460;">Play</span>
-        </button>
-        <button class="btn" onclick="location.href='/Game/user/game.php#history'" style="flex-direction:column;gap:6px;padding:14px 6px;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:none;cursor:pointer;">
-          <span style="width:38px;height:38px;background:#E9F8F0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#20AD70;font-size:19px;">📊</span>
-          <span style="font-size:11px;font-weight:600;color:#4A4460;">History</span>
-        </button>
-        <button class="btn" onclick="location.href='#leaderboard'" style="flex-direction:column;gap:6px;padding:14px 6px;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:none;cursor:pointer;">
-          <span style="width:38px;height:38px;background:#FEF4E8;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#F5A64B;font-size:19px;">🏆</span>
-          <span style="font-size:11px;font-weight:600;color:#4A4460;">Ranks</span>
-        </button>
-        <button class="btn" onclick="location.href='#chat'" style="flex-direction:column;gap:6px;padding:14px 6px;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:none;cursor:pointer;">
-          <span style="width:38px;height:38px;background:#EDF4FE;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#68A5EA;font-size:19px;">💬</span>
-          <span style="font-size:11px;font-weight:600;color:#4A4460;">Chat</span>
-        </button>
-      </div>
-      <div style="background:linear-gradient(to right,#F5A64B,#EF5555);border-radius:18px;padding:18px;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:14px;">
-        <span style="width:44px;height:44px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;">🎁</span>
-        <div style="flex:1;">
-          <p style="font-size:10px;font-weight:600;text-transform:uppercase;opacity:0.9;">Daily Bonus</p>
-          <h3 style="font-size:15px;font-weight:800;margin-top:2px;">Get 10% extra on deposit!</h3>
-          <p style="font-size:11px;opacity:0.9;margin-top:2px;">Limited time offer</p>
-        </div>
-      </div>
-      <h3 style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:10px;">Featured Game</h3>
-      <button onclick="location.href='/Game/user/game.php'" style="width:100%;background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.05);border:none;cursor:pointer;text-align:left;">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span style="width:44px;height:44px;background:linear-gradient(to bottom right,#7964F5,#B99AF5);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#white;font-size:22px;">🎲</span>
-          <div style="flex:1;">
-            <div style="font-size:14px;font-weight:700;color:var(--text);">Color Prediction</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Red · Green · Violet · Big · Small · 0-9</div>
-          </div>
-          <span style="color:#7964F5;">▶</span>
-        </div>
-      </button>
-      <div id="last-result" style="margin-top:12px;padding:12px;background:#F7F5FE;border-radius:12px;display:flex;align-items:center;gap:8px;">
-        <span style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;">Last Result</span>
-        <span id="last-result-number" style="font-size:18px;font-weight:800;color:#7964F5;">-</span>
-        <span id="last-result-color" style="padding:3px 10px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;">-</span>
-        <span id="last-result-size" style="padding:3px 10px;border-radius:50%;background:#68A5EA;color:#fff;font-size:10px;font-weight:700;">-</span>
-      </div>
+<div class="hello-row anim-up">
+  <span class="page-kicker"><?= icon('sparkles', 'icon icon-xs') ?> Player dashboard</span>
+  <h1 class="page-title"><?= e($greeting) ?>, <?= e($username) ?></h1>
+  <p class="page-sub"><?= e(date('l, d M Y')) ?> · Your next win is one round away.</p>
+</div>
+
+<section class="hero-balance anim-up delay-1">
+  <div class="hero-top">
+    <span class="hero-label">Total wallet balance</span>
+    <span class="hero-badge"><span class="live-dot"></span> Secure</span>
+  </div>
+  <div class="hero-amount"><span class="currency">₹</span><span class="balance-val-full">0.00</span></div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/Game/user/wallet.php?action=deposit"><?= icon('plus', 'icon icon-sm') ?> Add money</a>
+    <a class="btn btn-ghost" href="/Game/user/wallet.php?action=withdraw"><?= icon('arrow-up-right', 'icon icon-sm') ?> Withdraw</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span>Players</span>
+      <strong id="home-stat-players">—</strong>
+    </div>
+    <div class="hero-stat">
+      <span>Today's pool</span>
+      <strong id="home-stat-pool">—</strong>
+    </div>
+    <div class="hero-stat">
+      <span>Live rounds</span>
+      <strong id="home-stat-rounds">24/7</strong>
     </div>
   </div>
+</section>
+
+<div class="quick-grid anim-up delay-2">
+  <a class="quick-tile" href="/Game/user/game.php">
+    <span class="quick-icon"><?= icon('gamepad', 'icon', 18) ?></span>
+    <span class="quick-label">Play</span>
+  </a>
+  <a class="quick-tile" href="/Game/user/history.php">
+    <span class="quick-icon"><?= icon('history', 'icon', 18) ?></span>
+    <span class="quick-label">History</span>
+  </a>
+  <a class="quick-tile" href="/Game/user/leaderboard.php">
+    <span class="quick-icon"><?= icon('trophy', 'icon', 18) ?></span>
+    <span class="quick-label">Ranks</span>
+  </a>
+  <a class="quick-tile" href="/Game/user/chat.php">
+    <span class="quick-icon"><?= icon('chat', 'icon', 18) ?></span>
+    <span class="quick-label">Chat</span>
+  </a>
 </div>
-<script src="/Game/assets/js/app.js"></script>
+
+<section class="section anim-up delay-2">
+  <div class="section-head">
+    <h2 class="section-title">Live game</h2>
+    <a class="section-link" href="/Game/user/game.php">Open board <?= icon('chevron-right', 'icon icon-xs') ?></a>
+  </div>
+  <a class="featured-card" href="/Game/user/game.php">
+    <div class="featured-top">
+      <span class="featured-icon"><?= icon('dice', 'icon', 18) ?></span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Color Prediction
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">Red · Green · Violet · Big / Small · 0–9</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('clock', 'icon icon-xs') ?>
+        <span id="home-round-timer">--:--</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="home-round-period">#------</span></div>
+        <div class="featured-results" id="home-results">
+          <span class="ball ball-sm" style="background:rgba(148,163,184,.12);">–</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
+</section>
+
+<section class="section anim-up delay-3">
+  <a class="promo-card" href="/Game/user/wallet.php?action=deposit">
+    <span class="promo-icon"><?= icon('gift', 'icon', 20) ?></span>
+    <div style="flex:1;">
+      <div class="promo-title">Daily bonus</div>
+      <div class="promo-text">Get 10% extra on your first deposit</div>
+      <div class="promo-sub">Limited-time welcome offer</div>
+    </div>
+    <?= icon('chevron-right', 'icon', 18) ?>
+  </a>
+</section>
+
+<section class="section anim-up delay-3">
+  <div class="section-head">
+    <h2 class="section-title">Top players</h2>
+    <a class="section-link" href="/Game/user/leaderboard.php">View all <?= icon('chevron-right', 'icon icon-xs') ?></a>
+  </div>
+  <div class="card card-pad-sm">
+    <div class="rank-preview" id="home-rank-preview">
+      <div class="empty-state" style="padding:18px;"><div class="empty-text">Loading leaderboard…</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="winner-ticker anim-up delay-4" id="home-ticker">
+  <div class="ticker-track">
+    <span class="ticker-item"><?= icon('trophy', 'icon icon-xs') ?> <strong>Live winners</strong> are loading…</span>
+  </div>
+</div>
+
 <script>
-loadBalance();
-loadRound();
-async function loadLastResult() {
-  const d = await request('/user/game?action=history');
-  if (d.success && d.history[0]) {
-    const r = d.history[0].result || {};
-    document.getElementById('last-result-number').textContent = r.number || '-';
-    document.getElementById('last-result-color').textContent = (r.color || '-').toUpperCase();
-    document.getElementById('last-result-color').style.background = colorHex(r.color);
-    document.getElementById('last-result-size').textContent = (r.size || '-').toUpperCase();
+(function () {
+  let offset = 0;
+  let homeEndsAt = 0;
+
+  function tickHomeTimer() {
+    const el = document.getElementById('home-round-timer');
+    if (!el || !homeEndsAt) return;
+    const left = Math.max(0, Math.floor((homeEndsAt - (Date.now() + offset)) / 1000));
+    el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
   }
-}
-loadLastResult();
-if (location.search.includes('logout=1')) {
-  location.href = '/Game/user/login.php';
-}
+
+  async function loadHomeRound() {
+    const data = await request('/user/game?action=round');
+    if (!data || !data.success || !data.round) return;
+    if (data.server_now) offset = new Date(data.server_now).getTime() - Date.now();
+    homeEndsAt = new Date(data.round.betting_ends_at_iso).getTime();
+    document.getElementById('home-round-period').textContent = '#' + String(data.round.round_no || 0).padStart(6, '0');
+    const wrap = document.getElementById('home-results');
+    const recent = (data.recent_results || []).slice(0, 6);
+    wrap.innerHTML = recent.length ? recent.map(function (item) {
+      const r = item.result || {};
+      return '<span class="ball ball-sm ' + ballClass(r.color) + '" title="Round ' + esc(item.round_no) + '">' + esc(r.number) + '</span>';
+    }).join('') : '<span class="fs-11 text-muted">No rounds yet</span>';
+    tickHomeTimer();
+  }
+
+  async function loadHomeStats() {
+    const data = await request('/user/game?action=stats');
+    if (!data || !data.success) return;
+    document.getElementById('home-stat-players').textContent = fmtNumber(data.stats.players || 0);
+    document.getElementById('home-stat-pool').textContent = '₹' + fmtCompact(data.stats.wagered_today || 0);
+  }
+
+  async function loadHomeRanks() {
+    const data = await request('/user/history?action=leaderboard');
+    const wrap = document.getElementById('home-rank-preview');
+    if (!data || !data.success || !data.leaderboard.length) {
+      wrap.innerHTML = '<div class="empty-state" style="padding:18px;"><div class="empty-text">No players yet.</div></div>';
+      return;
+    }
+    const badges = ['🥇', '🥈', '🥉'];
+    wrap.innerHTML = data.leaderboard.slice(0, 3).map(function (row, i) {
+      const amount = Number(row.balance || row.payout || 0);
+      const score = Math.floor(amount / 10); // score derived from amount, amount itself is not shown
+      return '<div class="rank-row">'
+        + '<span class="rank-pos">' + (badges[i] || (i + 1)) + '</span>'
+        + '<span class="avatar avatar-sm">' + esc(initials(row.username)) + '</span>'
+        + '<div class="rank-user"><strong>' + esc(row.username) + '</strong><span>Score ' + fmtNumber(score) + '</span></div>'
+        + '</div>';
+    }).join('');
+  }
+
+  async function loadWinnersTicker() {
+    const data = await request('/user/history?action=leaderboard&type=winners');
+    const track = document.querySelector('#home-ticker .ticker-track');
+    if (!data || !data.success || !data.leaderboard.length) {
+      track.innerHTML = '<span class="ticker-item">' + 'Live winners will appear here.' + '</span>';
+      return;
+    }
+    const items = data.leaderboard.slice(0, 8).map(function (row) {
+      return '<span class="ticker-item">' + iconInline('trophy') + '<strong>' + esc(row.username) + '</strong> won <span class="amount">' + fmtInr(row.payout) + '</span></span>';
+    }).join('');
+    track.innerHTML = items + items;
+  }
+
+  function iconInline(name) {
+    const icons = {
+      trophy: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>'
+    };
+    return icons[name] || '';
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadBalance();
+    loadHomeRound();
+    loadHomeStats();
+    loadHomeRanks();
+    loadWinnersTicker();
+    setInterval(tickHomeTimer, 500);
+    setInterval(loadHomeRound, 5000);
+  });
+})();
 </script>
-</body>
-</html>
+<?php require_once __DIR__ . '/includes/foot.php'; ?>

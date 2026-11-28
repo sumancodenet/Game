@@ -1,87 +1,166 @@
 <?php
-// user\login.php — User login page
+// user/login.php — Player sign in / sign up
 require_once __DIR__ . '/../config/session.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_once __DIR__ . '/../assets/icons.php';
+
 if (isset($_GET['logout'])) {
+    $token = (string)($_GET['token'] ?? '');
+    if ($token === '' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), $token)) {
+        header('Location: /Game/user/home.php');
+        exit;
+    }
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+    }
     session_destroy();
     header('Location: /Game/user/login.php');
     exit;
 }
-if (!empty($_SESSION['user_id'])) header('Location: /Game/user/home.php');
+
+if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
+    header('Location: /Game/user/home.php');
+    exit;
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login — WinX</title>
-<link rel="stylesheet" href="/Game/assets/css/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+<title>Sign in · WinX</title>
+<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/Game/assets/css/theme.css">
+<link rel="stylesheet" href="/Game/assets/css/user.css">
+<script>window.WX_LOGIN = '/Game/user/login.php';</script>
+<script src="/Game/assets/js/core.js"></script>
 </head>
-<body>
-<div class="container">
-  <div class="page active" id="login-page">
-    <div class="card" style="max-width:340px;margin:40px auto;padding:32px 24px;">
-      <h2 style="text-align:center;margin-bottom:24px;color:var(--text);">Welcome back</h2>
-      <div style="display:flex;gap:8px;margin-bottom:20px;">
-        <button onclick="switchTab('login')" id="tab-login" class="btn btn-brand" style="flex:1;padding:10px;">Login</button>
-        <button onclick="switchTab('register')" id="tab-register" class="btn btn-outline" style="flex:1;padding:10px;">Register</button>
-      </div>
-      <form id="login-form" style="display:block;">
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Email / Username</label>
-          <input type="text" name="login" placeholder="Enter email or username" required>
-        </div>
-        <div style="margin-bottom:20px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Password</label>
-          <input type="password" name="password" placeholder="Enter password" required>
-        </div>
-        <button type="submit" class="btn btn-brand btn-block" style="font-size:16px;">Login</button>
-      </form>
-      <form id="register-form" style="display:none;margin-top:20px;">
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Username</label>
-          <input type="text" name="username" placeholder="Choose username" required>
-        </div>
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Email</label>
-          <input type="email" name="email" placeholder="Enter email" required>
-        </div>
-        <div style="margin-bottom:16px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Phone (optional)</label>
-          <input type="text" name="phone" placeholder="Enter phone">
-        </div>
-        <div style="margin-bottom:20px;">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Password</label>
-          <input type="password" name="password" placeholder="Create password" required>
-        </div>
-        <button type="submit" class="btn btn-brand btn-block" style="font-size:16px;">Create Account</button>
-      </form>
-      <p style="text-align:center;margin-top:16px;font-size:12px;color:var(--muted);">18+ only. Play responsibly.</p>
+<body class="auth-body">
+<div class="bg-aura" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<div class="auth-wrap">
+  <aside class="auth-visual">
+    <div class="auth-visual-brand">
+      <img src="/Game/assets/img/logo.svg" alt="">
+      <span>WinX</span>
     </div>
-  </div>
+    <div>
+      <div class="auth-visual-copy">
+        <h2>Predict the color.<br><em>Claim the win.</em></h2>
+        <p>Fast rounds, instant payouts and a live community of players. Your next winning streak starts here.</p>
+      </div>
+      <div class="auth-feature-list">
+        <div class="auth-feature">
+          <span class="auth-feature-icon"><?= icon('zap', 'icon icon-sm') ?></span>
+          60-second rounds, 24/7
+        </div>
+        <div class="auth-feature">
+          <span class="auth-feature-icon"><?= icon('wallet', 'icon icon-sm') ?></span>
+          Instant wallet credits on every win
+        </div>
+        <div class="auth-feature">
+          <span class="auth-feature-icon"><?= icon('shield-check', 'icon icon-sm') ?></span>
+          Secure sessions and protected payouts
+        </div>
+      </div>
+    </div>
+    <div class="auth-visual-foot">WinX Gaming · 18+ only · Play responsibly</div>
+  </aside>
+
+  <section class="auth-card">
+    <div class="auth-logo">
+      <img src="/Game/assets/img/logo.svg" alt="WinX">
+      <span class="auth-logo-name">WinX</span>
+    </div>
+
+    <h1 class="auth-title" id="auth-title">Welcome back</h1>
+    <p class="auth-sub" id="auth-sub">Sign in to continue your winning streak.</p>
+
+    <form class="auth-form" id="login-form" autocomplete="on">
+      <div class="field">
+        <label class="label" for="login-identity">Email or username</label>
+        <div class="input-wrap">
+          <span class="input-icon"><?= icon('user', 'icon icon-sm') ?></span>
+          <input class="input" id="login-identity" name="identity" type="text" placeholder="you@example.com" autocomplete="username" required>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="login-password">Password</label>
+        <div class="input-wrap">
+          <span class="input-icon"><?= icon('lock', 'icon icon-sm') ?></span>
+          <input class="input" id="login-password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <button class="auth-password-toggle" type="button" data-toggle-password="login-password" aria-label="Show password"><?= icon('eye', 'icon icon-sm') ?></button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block auth-submit" type="submit" id="login-submit">
+        <?= icon('zap', 'icon icon-sm') ?> Sign in &amp; play
+      </button>
+      <p class="auth-footer" style="margin-top:4px;">New here? <a href="/Game/user/register.php" style="color:var(--brand-3);font-weight:700;">Create a free account</a></p>
+    </form>
+
+    <div class="auth-badges">
+      <span class="auth-badge"><?= icon('shield-check', 'icon icon-xs') ?> SSL secured</span>
+      <span class="auth-badge"><?= icon('zap', 'icon icon-xs') ?> Instant payouts</span>
+      <span class="auth-badge"><?= icon('users', 'icon icon-xs') ?> Live players</span>
+    </div>
+
+    <p class="auth-footer">By continuing you confirm you are 18+ and accept our fair-play terms.<br>Need help? Contact support from the app.</p>
+  </section>
 </div>
+
 <div id="toast-root"></div>
-<script src="/Game/assets/js/app.js"></script>
 <script>
-function switchTab(tab) {
-  document.getElementById('tab-login').className = tab === 'login' ? 'btn btn-brand' : 'btn btn-outline';
-  document.getElementById('tab-register').className = tab === 'register' ? 'btn btn-brand' : 'btn btn-outline';
-  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
-  document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
-}
-document.getElementById('login-form').onsubmit = async function(e) {
-  e.preventDefault();
-  const fd = new FormData(this);
-  const d = await api('/user/auth', { action: 'login', email: fd.get('login'), password: fd.get('password') });
-  if (d.success) { showToast('Login successful'); setTimeout(() => location.href = '/Game/user/home.php', 800); }
-  else showToast(d.message || 'Login failed', 'error');
-};
-document.getElementById('register-form').onsubmit = async function(e) {
-  e.preventDefault();
-  const fd = new FormData(this);
-  const d = await api('/user/auth', { action: 'register', username: fd.get('username'), email: fd.get('email'), phone: fd.get('phone'), password: fd.get('password') });
-  if (d.success) { showToast('Account created'); setTimeout(() => location.href = '/Game/user/home.php', 800); }
-  else showToast(d.message || 'Register failed', 'error');
-};
+(function () {
+  'use strict';
+
+  const loginForm = document.getElementById('login-form');
+
+  document.addEventListener('click', function (event) {
+    const toggle = event.target.closest('[data-toggle-password]');
+    if (toggle) {
+      const input = document.getElementById(toggle.getAttribute('data-toggle-password'));
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.innerHTML = show
+        ? '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>'
+        : '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>';
+      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    }
+  });
+
+  loginForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const btn = document.getElementById('login-submit');
+    const identity = document.getElementById('login-identity').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!identity || !password) {
+      showToast('Enter your credentials to continue', 'warning');
+      return;
+    }
+    setLoading(btn, true);
+    const data = await api('/user/auth', { action: 'login', email: identity, password: password });
+    setLoading(btn, false);
+    if (data && data.success) {
+      showToast('Signed in. Welcome back!', 'success');
+      setTimeout(function () { window.location.href = '/Game/user/home.php'; }, 450);
+    } else {
+      showToast((data && data.message) || 'Sign in failed', 'error');
+      document.getElementById('login-password').select();
+    }
+  });
+
+  const first = document.getElementById('login-identity');
+  if (first) setTimeout(function () { first.focus(); }, 60);
+})();
 </script>
 </body>
 </html>
