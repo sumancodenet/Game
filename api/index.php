@@ -70,6 +70,7 @@ $map = [
         'auth'    => 'user/auth.php',
         'wallet'  => 'user/wallet.php',
         'game'    => 'user/game.php',
+        'coinflip'=> 'user/coinflip.php',
         'history' => 'user/history.php',
         'payment-methods' => 'user/paymentMethods.php',
         'deposit-request' => 'user/depositRequest.php',

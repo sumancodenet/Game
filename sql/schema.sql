@@ -110,6 +110,8 @@ INSERT INTO settings (`key`,`value`) VALUES
   ('min_bet','10'),
   ('max_bet','10000'),
   ('round_duration','60'),
+  ('coinflip_duration','30'),
+  ('coinflip_max_players','30'),
   ('profit_mode','on'),
   ('min_profit','1'),
   ('profit_top_probability','0.7')

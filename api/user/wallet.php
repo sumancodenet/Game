@@ -52,7 +52,7 @@ if ($method === 'GET') {
 
     if ($action === 'overview') {
         $userId = require_user();
-        $stmt = $pdo->prepare('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 60');
+        $stmt = $pdo->prepare('SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 5');
         $stmt->execute([$userId]);
         $transactions = $stmt->fetchAll();
         foreach ($transactions as &$tx) {

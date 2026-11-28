@@ -60,7 +60,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 
 <section class="section anim-up delay-2">
   <div class="section-head">
-    <h2 class="section-title">Live game</h2>
+    <h2 class="section-title">Live games</h2>
     <a class="section-link" href="/Game/user/game.php">Open board <?= icon('chevron-right', 'icon icon-xs') ?></a>
   </div>
   <a class="featured-card" href="/Game/user/game.php">
@@ -83,6 +83,33 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
         <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="home-round-period">#------</span></div>
         <div class="featured-results" id="home-results">
           <span class="ball ball-sm" style="background:rgba(148,163,184,.12);">–</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
+
+  <a class="featured-card featured-card-coin" href="/Game/user/coinflip.php">
+    <div class="featured-top">
+      <span class="featured-icon"><?= icon('coins', 'icon', 20) ?></span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Coin Flip
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">30s rounds · Heads · Tails · 2x payout</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('clock', 'icon icon-xs') ?>
+        <span id="home-coin-timer">00:30</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">One flip every 30 seconds · double your stake</div>
+        <div class="featured-results">
+          <span class="coin-chip coin-heads">H</span>
+          <span class="coin-chip coin-tails">T</span>
         </div>
       </div>
       <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
@@ -124,11 +151,19 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 (function () {
   let offset = 0;
   let homeEndsAt = 0;
+  let coinEndsAt = 0;
 
   function tickHomeTimer() {
     const el = document.getElementById('home-round-timer');
     if (!el || !homeEndsAt) return;
     const left = Math.max(0, Math.floor((homeEndsAt - (Date.now() + offset)) / 1000));
+    el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+  }
+
+  function tickHomeCoinTimer() {
+    const el = document.getElementById('home-coin-timer');
+    if (!el || !coinEndsAt) return;
+    const left = Math.max(0, Math.floor((coinEndsAt - (Date.now() + offset)) / 1000));
     el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
   }
 
@@ -145,6 +180,14 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
       return '<span class="ball ball-sm ' + ballClass(r.color) + '" title="Round ' + esc(item.round_no) + '">' + esc(r.number) + '</span>';
     }).join('') : '<span class="fs-11 text-muted">No rounds yet</span>';
     tickHomeTimer();
+  }
+
+  async function loadHomeCoinRound() {
+    const data = await request('/user/coinflip?action=round');
+    if (!data || !data.success || !data.round) return;
+    if (data.server_now) offset = new Date(data.server_now).getTime() - Date.now();
+    coinEndsAt = new Date(data.round.betting_ends_at_iso).getTime();
+    tickHomeCoinTimer();
   }
 
   async function loadHomeStats() {
@@ -193,11 +236,14 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
   document.addEventListener('DOMContentLoaded', function () {
     loadBalance();
     loadHomeRound();
+    loadHomeCoinRound();
     loadHomeStats();
     loadHomeRanks();
     loadWinnersTicker();
     setInterval(tickHomeTimer, 500);
+    setInterval(tickHomeCoinTimer, 500);
     setInterval(loadHomeRound, 5000);
+    setInterval(loadHomeCoinRound, 5000);
   });
 })();
 </script>
