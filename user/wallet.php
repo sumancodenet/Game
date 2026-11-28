@@ -56,6 +56,21 @@ require_once __DIR__ . '/includes/head.php';
 </section>
 
 <section class="section anim-up delay-3">
+  <div class="section-head">
+    <h2 class="section-title">My deposit requests</h2>
+    <span class="fs-11 text-muted" id="deposit-requests-count">—</span>
+  </div>
+  <div class="card card-pad-sm">
+    <div id="deposit-requests-list">
+      <div class="empty-state">
+        <div class="empty-title">No deposit requests yet</div>
+        <div class="empty-text">Your submitted UTR requests will appear here with status.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section anim-up delay-3">
   <div class="card card-pad-sm" style="display:flex;align-items:center;gap:11px;">
     <span class="wallet-panel-icon"><?= icon('shield-check', 'icon', 18) ?></span>
     <div style="flex:1;min-width:0;">
@@ -86,18 +101,15 @@ require_once __DIR__ . '/includes/head.php';
         </div>
         <div class="amount-chips" style="margin-top:8px;">
           <button class="amount-chip" type="button" data-deposit-amount="100">₹100</button>
-          <button class="amount-chip" type="button" data-deposit-amount="500">₹500</button>
-          <button class="amount-chip active" type="button" data-deposit-amount="1000">₹1,000</button>
+          <button class="amount-chip active" type="button" data-deposit-amount="500">₹500</button>
+          <button class="amount-chip" type="button" data-deposit-amount="1000">₹1,000</button>
           <button class="amount-chip" type="button" data-deposit-amount="2000">₹2,000</button>
         </div>
       </div>
       <div class="input-hint" id="deposit-limits">Minimum ₹100 · Maximum ₹1,00,000</div>
-      <div style="margin-top:14px;">
-        <strong style="font-size:12px;">Payment options</strong>
-        <div id="dep-methods" style="display:grid;gap:8px;margin-top:8px;"></div>
-      </div>
       <div class="bet-slip-actions" style="margin-top:16px;">
         <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="button" id="dep-next">Next</button>
       </div>
     </div>
 
@@ -106,10 +118,14 @@ require_once __DIR__ . '/includes/head.php';
         <span>Amount payable</span>
         <strong id="dep-pay-amount">₹0.00</strong>
       </div>
-      <div style="text-align:center;margin:12px 0;">
-        <img id="dep-qr" src="" alt="QR" style="width:180px;height:180px;object-fit:contain;border-radius:12px;background:#fff;padding:8px;">
-        <div style="margin-top:8px;font-size:12px;color:var(--muted);">Scan & pay using any UPI app</div>
-        <code id="dep-upi" style="display:block;margin-top:4px;">—</code>
+      <div style="display:flex;flex-direction:column;align-items:center;margin:12px 0;">
+        <img id="dep-qr" src="" alt="QR" style="width:180px;height:180px;object-fit:contain;border-radius:12px;background:#fff;padding:8px;margin:0 auto;">
+        <div style="margin-top:8px;font-size:12px;color:var(--muted);text-align:center;">Scan & pay using any UPI app</div>
+        <code id="dep-upi" style="display:block;margin-top:4px;text-align:center;">—</code>
+      </div>
+      <div style="margin-top:10px;">
+        <strong style="font-size:12px;">Pay directly in app</strong>
+        <div id="dep-app-links" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;"></div>
       </div>
       <div style="margin-top:14px;">
         <strong style="font-size:12px;">After payment, submit details</strong>
@@ -198,6 +214,8 @@ require_once __DIR__ . '/includes/head.php';
     orderId: null,
     pollTimer: null,
     polling: false,
+    selectedUpi: null,
+    paymentMethods: [],
   };
 
   const byId = function (id) { return document.getElementById(id); };
@@ -287,28 +305,55 @@ require_once __DIR__ . '/includes/head.php';
 
   async function loadPaymentMethods() {
     const data = await request('/user/payment-methods');
-    const wrap = byId('dep-methods');
-    if (!data || !data.success || !(data.methods || []).length) {
-      wrap.innerHTML = '<div class="empty-text">No payment methods available. Contact support.</div>';
+    wallet.paymentMethods = (data && data.success) ? (data.methods || []) : [];
+    return wallet.paymentMethods;
+  }
+
+  function showPayStep(method) {
+    wallet.selectedMethod = method.id;
+    wallet.selectedUpi = method.upi_id || '';
+    const amount = parseFloat(byId('deposit-amount').value) || 0;
+    byId('dep-pay-amount').textContent = fmtInr(amount);
+    byId('dep-upi').textContent = wallet.selectedUpi;
+    var qr = method.qr_image || '';
+    var upiString = 'upi://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR';
+    if (qr) {
+      byId('dep-qr').src = qr;
+    } else {
+      byId('dep-qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(upiString);
+    }
+    const links = [
+      { label: 'PhonePe', href: 'phonepe://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
+      { label: 'Paytm', href: 'paytmmp://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
+      { label: 'GPay', href: 'tez://upi/pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
+      { label: 'Other', href: upiString },
+    ];
+    const appWrap = byId('dep-app-links');
+    appWrap.innerHTML = links.map(function (l) {
+      return '<a class="btn btn-ghost btn-sm" href="' + esc(l.href) + '" style="text-align:center;">' + esc(l.label) + '</a>';
+    }).join('');
+    byId('dep-step-amount').classList.add('hidden');
+    byId('dep-step-pay').classList.remove('hidden');
+  }
+
+  async function openPayStep() {
+    const amount = parseFloat(byId('deposit-amount').value) || 0;
+    if (amount < wallet.limits.min_deposit) {
+      showToast('Minimum deposit is ' + fmtInr(wallet.limits.min_deposit), 'warning');
       return;
     }
-    wrap.innerHTML = (data.methods || []).map(function (m) {
-      return '<button type="button" class="pay-method" data-method-id="' + m.id + '" data-upi="' + esc(m.upi_id) + '" data-qr="' + esc(m.qr_image || '') + '" style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(6,9,17,.5);width:100%;text-align:left;">'
-        + '<span class="pay-method-icon">' + (m.qr_image ? '<img src="' + esc(m.qr_image) + '" style="width:32px;height:32px;object-fit:contain;">' : '') + '</span>'
-        + '<span style="flex:1;"><strong>' + esc(m.label) + '</strong><br><span style="font-size:10px;color:var(--muted);">' + esc(m.upi_id) + '</span></span>'
-        + '</button>';
-    }).join('');
-    wrap.querySelectorAll('[data-method-id]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        wallet.selectedMethod = btn.getAttribute('data-method-id');
-        byId('dep-pay-amount').textContent = fmtInr(parseFloat(byId('deposit-amount').value) || 0);
-        byId('dep-upi').textContent = btn.getAttribute('data-upi');
-        var qr = btn.getAttribute('data-qr');
-        byId('dep-qr').src = qr || '';
-        byId('dep-step-amount').classList.add('hidden');
-        byId('dep-step-pay').classList.remove('hidden');
-      });
-    });
+    if (amount > wallet.limits.max_deposit) {
+      showToast('Maximum deposit is ' + fmtInr(wallet.limits.max_deposit), 'warning');
+      return;
+    }
+    if (!wallet.paymentMethods.length) {
+      await loadPaymentMethods();
+    }
+    if (!wallet.paymentMethods.length) {
+      showToast('No payment methods available. Contact support.', 'error');
+      return;
+    }
+    showPayStep(wallet.paymentMethods[0]);
   }
 
   function openDeposit() {
@@ -354,6 +399,34 @@ require_once __DIR__ . '/includes/head.php';
     status.classList.remove('hidden');
   }
 
+  async function loadDepositRequests() {
+    const data = await request('/user/deposit-request');
+    const list = byId('deposit-requests-list');
+    if (!data || !data.success) {
+      if (list) list.innerHTML = '<div class="empty-state"><div class="empty-title">Could not load requests</div></div>';
+      return;
+    }
+    const rows = data.requests || [];
+    setText('deposit-requests-count', rows.length + (rows.length === 1 ? ' request' : ' requests'));
+    if (!rows.length) {
+      if (list) list.innerHTML = '<div class="empty-state"><div class="empty-title">No deposit requests yet</div><div class="empty-text">Your submitted UTR requests will appear here with status.</div></div>';
+      return;
+    }
+    list.innerHTML = rows.map(function (r) {
+      const status = r.status || 'pending';
+      const badgeClass = status === 'approved' ? 'badge-success' : status === 'rejected' ? 'badge-danger' : 'badge-warning';
+      const remarks = r.admin_note ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">Remarks: ' + esc(r.admin_note) + '</div>' : '';
+      return '<div class="txn-row" style="align-items:flex-start;">'
+        + '<div class="txn-info" style="flex:1;min-width:0;">'
+        + '<strong>' + fmtInr(r.amount) + ' deposit</strong>'
+        + '<span>' + esc(r.method_label || 'UPI') + (r.utr_number ? ' · UTR ' + esc(r.utr_number) : '') + ' · ' + fmtDateTime(r.created_at) + '</span>'
+        + remarks
+        + '</div>'
+        + '<div class="txn-amt"><span class="badge ' + badgeClass + '">' + esc(status) + '</span></div>'
+        + '</div>';
+    }).join('');
+  }
+
   async function submitDepositRequest() {
     const amount = parseFloat(byId('deposit-amount').value) || 0;
     if (amount < wallet.limits.min_deposit) {
@@ -384,6 +457,7 @@ require_once __DIR__ . '/includes/head.php';
         byId('dep-utr').value = '';
         if (fileInput) fileInput.value = '';
         loadWallet();
+        loadDepositRequests();
       } else {
         showToast((data && data.message) || 'Submit failed', 'error');
       }
@@ -488,21 +562,25 @@ require_once __DIR__ . '/includes/head.php';
 
   document.addEventListener('DOMContentLoaded', function () {
     loadWallet();
+    loadDepositRequests();
     byId('open-deposit').addEventListener('click', openDeposit);
     const params = new URLSearchParams(window.location.search);
     if (params.get('action') === 'deposit') setTimeout(openDeposit, 300);
     if (params.get('action') === 'withdraw') setTimeout(openWithdraw, 300);
     byId('open-withdraw').addEventListener('click', openWithdraw);
     byId('dep-submit').addEventListener('click', submitDepositRequest);
+    byId('dep-next').addEventListener('click', openPayStep);
     byId('dep-back').addEventListener('click', function () {
       byId('dep-step-pay').classList.add('hidden');
       byId('dep-step-amount').classList.remove('hidden');
     });
-    byId('pay-copy-order').addEventListener('click', function () {
+    var payCopyOrder = byId('pay-copy-order');
+    if (payCopyOrder) payCopyOrder.addEventListener('click', function () {
       if (!wallet.orderId) return;
       copyText(wallet.orderId).then(function () { showToast('Order ID copied', 'info'); });
     });
-    byId('deposit-max').addEventListener('click', function () {
+    var depositMax = byId('deposit-max');
+    if (depositMax) depositMax.addEventListener('click', function () {
       byId('deposit-amount').value = wallet.limits.max_deposit;
     });
     byId('withdraw-max').addEventListener('click', function () {

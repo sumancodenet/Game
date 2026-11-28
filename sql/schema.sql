@@ -91,6 +91,21 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
+CREATE TABLE IF NOT EXISTS admin_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  admin_id INT NOT NULL,
+  action VARCHAR(100) NOT NULL,
+  target_user_id INT NULL,
+  details VARCHAR(255) NULL,
+  ip_address VARCHAR(45) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_admin_action (action),
+  INDEX idx_admin_target (target_user_id),
+  INDEX idx_admin_created (created_at),
+  FOREIGN KEY (admin_id) REFERENCES users(id),
+  FOREIGN KEY (target_user_id) REFERENCES users(id)
+);
+
 INSERT INTO settings (`key`,`value`) VALUES
   ('min_bet','10'),
   ('max_bet','10000'),
@@ -99,3 +114,27 @@ INSERT INTO settings (`key`,`value`) VALUES
   ('min_profit','1'),
   ('profit_top_probability','0.7')
 ON DUPLICATE KEY UPDATE `value`=`value`;
+
+CREATE TABLE IF NOT EXISTS payment_methods (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  label VARCHAR(100) NOT NULL,
+  upi_id VARCHAR(100) NOT NULL,
+  qr_image VARCHAR(255),
+  is_active TINYINT(1) DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS deposit_requests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  amount DECIMAL(12,2) NOT NULL,
+  method_id INT NULL,
+  utr_number VARCHAR(50),
+  screenshot VARCHAR(255),
+  status ENUM('pending','approved','rejected') DEFAULT 'pending',
+  admin_note VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  processed_at TIMESTAMP NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (method_id) REFERENCES payment_methods(id)
+);

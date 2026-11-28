@@ -272,19 +272,10 @@
       if (modal) closeModal(modal.id);
       if (sheet) closeSheet(sheet.id);
     }
-    if (event.target.classList && event.target.classList.contains('modal')) {
-      closeModal(event.target.id);
-    }
-    if (event.target.classList && event.target.classList.contains('sheet-backdrop')) {
-      closeSheet(event.target.id);
-    }
+    // Modals/sheets close only via explicit close/cancel buttons (no backdrop click).
   });
 
-  document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape') return;
-    qsa('.modal.open').forEach(function (m) { closeModal(m.id); });
-    qsa('.sheet-backdrop.open').forEach(function (s) { closeSheet(s.id); });
-  });
+  // Escape does not auto-close modals/sheets; use Cancel/X buttons.
 
   window.WX = {
     API_BASE, CSRF, LOGIN_URL,

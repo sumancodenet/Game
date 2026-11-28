@@ -31,8 +31,7 @@ require_once __DIR__ . '/includes/head.php';
 
     <div class="number-picker">
       <?php foreach (['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as $num): ?>
-        <div class="picker-tile<?= isset($forced['number']) && $forced['number'] == $num ? ' active' : '' ?>"
-             data-number="<?= $num ?>">
+        <div class="picker-tile" data-number="<?= $num ?>">
           <span class="num"><?= $num ?></span>
           <span class="tone"></span>
         </div>
@@ -74,8 +73,20 @@ require_once __DIR__ . '/includes/head.php';
 (function () {
   'use strict';
 
+  let selectedNumber = null;
+
+  function resultForNumber(num) {
+    num = parseInt(num, 10);
+    let color;
+    if (num === 0 || num === 5) color = 'violet';
+    else if (num % 2 === 0) color = 'red';
+    else color = 'green';
+    const size = num >= 5 ? 'big' : 'small';
+    return { number: num, color: color, size: size };
+  }
+
   function loadForced() {
-    request('/admin/resultControl?forced=1').then(function (data) {
+    request('/admin/result-control?forced=1').then(function (data) {
       if (!data || !data.success) return;
       const forced = data.forced;
       const forcedEl = document.getElementById('forced-status');
@@ -96,7 +107,7 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   function loadRecent() {
-    request('/admin/resultControl').then(function (data) {
+    request('/admin/result-control').then(function (data) {
       if (!data || !data.success) return;
       const recent = data.recent || [];
       const wrap = document.getElementById('recent-results');
@@ -107,24 +118,17 @@ require_once __DIR__ . '/includes/head.php';
       wrap.innerHTML = recent.slice(0, 10).map(function (r) {
         return '<span class="ball ball-sm ' + WX.ballClass(r.result.color) + '" title="Round ' + r.round_no + '">' + esc(r.result.number) + '</span>';
       }).join('');
-      document.getElementById('color-red').textContent = data.color_mix.red || 0;
-      document.getElementById('color-green').textContent = data.color_mix.green || 0;
-      document.getElementById('color-violet').textContent = data.color_mix.violet || 0;
-      const total = (data.color_mix.red || 0) + (data.color_mix.green || 0) + (data.color_mix.violet || 0);
-      document.getElementById('color-total').textContent = total + ' rounds';
-      const redPct = total ? Math.round((data.color_mix.red / total) * 100) : 0;
-      document.getElementById('color-red-pct').textContent = redPct + '%';
-      if (!total) return;
-      const redDeg = (data.color_mix.red / total) * 360;
-      const greenDeg = redDeg + (data.color_mix.green / total) * 360;
-      document.getElementById('color-donut').style.background = 'conic-gradient(var(--red) 0deg ' + redDeg + 'deg, var(--green) ' + redDeg + 'deg ' + greenDeg + 'deg, var(--violet) ' + greenDeg + 'deg 360deg)';
     });
   }
 
   async function applyNow() {
+    if (selectedNumber === null) {
+      showToast('Select a number first', 'warning');
+      return;
+    }
     const btn = document.getElementById('apply-now');
     setLoading(btn, true);
-    const data = await api('/admin/resultControl', { action: 'apply-now' });
+    const data = await api('/admin/result-control', { action: 'apply-now', number: selectedNumber });
     setLoading(btn, false);
     if (data && data.success) {
       showToast('Round settled with result ' + data.result.number + ' (' + data.result.color + ' / ' + data.result.size + ')', 'success');
@@ -136,7 +140,7 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   async function clearForced() {
-    const data = await api('/admin/resultControl', { action: 'clear' });
+    const data = await api('/admin/result-control', { action: 'clear' });
     if (data && data.success) {
       showToast('Forced result cleared', 'success');
       loadForced();
@@ -147,9 +151,11 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   function selectNumber(num) {
+    selectedNumber = parseInt(num, 10);
     // Update UI
     document.querySelectorAll('.picker-tile').forEach(function (el) { el.classList.remove('active'); });
-    event.target.closest('.picker-tile').classList.add('active');
+    const tile = document.querySelector('.picker-tile[data-number="' + num + '"]');
+    if (tile) tile.classList.add('active');
     document.getElementById('preview-ball').textContent = num;
     document.getElementById('preview-note').textContent = 'Result: #' + num;
 
@@ -157,7 +163,17 @@ require_once __DIR__ . '/includes/head.php';
     const result = resultForNumber(num);
     document.getElementById('preview-color').textContent = result.color;
     document.getElementById('preview-size').textContent = result.size;
-    document.querySelector('.picker-tile.active .tone').innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    if (tile) tile.querySelector('.tone').innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+
+    // Save forced result for next round
+    api('/admin/result-control', { number: selectedNumber }).then(function (data) {
+      if (data && data.success) {
+        showToast('Forced result saved', 'success');
+        loadForced();
+      } else {
+        showToast((data && data.message) || 'Save failed', 'error');
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {

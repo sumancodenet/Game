@@ -402,7 +402,7 @@ ul, ol {
   background: rgba(6, 9, 17, 0.8);
 }
 .input-wrap { position: relative; }
-.input-wrap .input { padding-left: 42px; }
+.input-wrap .input { padding-left: 42px; padding-right: 46px; }
 .input-wrap .input-icon {
   position: absolute;
   left: 14px;
@@ -411,6 +411,23 @@ ul, ol {
   color: var(--muted);
   pointer-events: none;
 }
+.auth-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.auth-password-toggle:hover { color: var(--text-2); background: rgba(148, 163, 184, 0.08); }
 .input-affix {
   position: absolute;
   right: 8px;
@@ -593,8 +610,8 @@ ul, ol {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(3, 5, 10, 0.72);
-  backdrop-filter: blur(10px);
+  background: rgba(3, 5, 10, 0.45);
+  backdrop-filter: blur(6px);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.2s ease, visibility 0.2s ease;

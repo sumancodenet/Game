@@ -67,7 +67,7 @@ if (!function_exists('log_admin')) {
     function log_admin(PDO $pdo, string $action, string $details = '', ?int $targetId = null): void
     {
         try {
-            $stmt = $pdo->prepare('INSERT INTO admin_logs (admin_id, action, target_id, details, ip) VALUES (?,?,?,?,?)');
+            $stmt = $pdo->prepare('INSERT INTO admin_logs (admin_id, action, target_user_id, details, ip_address) VALUES (?,?,?,?,?)');
             $stmt->execute([
                 (int)($_SESSION['user_id'] ?? 0),
                 substr($action, 0, 80),

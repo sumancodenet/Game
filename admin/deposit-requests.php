@@ -51,12 +51,14 @@ require_once __DIR__ . '/includes/head.php';
     const a=e.target.closest('[data-approve]'); const r=e.target.closest('[data-reject]');
     if(a){
       if(!(await confirmDialog('Approve and credit wallet?'))) return;
-      const data = await api('/admin/deposit-requests', {action:'approve', id:parseInt(a.getAttribute('data-approve'),10)});
+      const remarks = prompt('Remarks for user (optional):', '') || '';
+      const data = await api('/admin/deposit-requests', {action:'approve', id:parseInt(a.getAttribute('data-approve'),10), note: remarks});
       if(data&&data.success){ showToast('Approved','success'); load(); } else showToast((data&&data.message)||'Failed','error');
     }
     if(r){
       if(!(await confirmDialog('Reject this request?'))) return;
-      const data = await api('/admin/deposit-requests', {action:'reject', id:parseInt(r.getAttribute('data-reject'),10)});
+      const remarks = prompt('Rejection remarks (shown to user):', '') || '';
+      const data = await api('/admin/deposit-requests', {action:'reject', id:parseInt(r.getAttribute('data-reject'),10), note: remarks});
       if(data&&data.success){ showToast('Rejected','success'); load(); } else showToast((data&&data.message)||'Failed','error');
     }
   });
