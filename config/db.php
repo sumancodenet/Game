@@ -1,10 +1,10 @@
 <?php
 // config/db.php — PHP MySQL connection (replaces Node.js mysql2 pool)
-$host = $_ENV['DB_HOST'] ?? 'localhost';
+$host = $_ENV['DB_HOST'] ?? 'sql300.infinityfree.com';
 $port = $_ENV['DB_PORT'] ?? '3306';
-$dbname = $_ENV['DB_NAME'] ?? 'gaming_db';
-$user = $_ENV['DB_USER'] ?? 'root';
-$pass = $_ENV['DB_PASSWORD'] ?? '';
+$dbname = $_ENV['DB_NAME'] ?? 'if0_43557950_gamming_db';
+$user = $_ENV['DB_USER'] ?? 'if0_43557950';
+$pass = $_ENV['DB_PASSWORD'] ?? 'IuvzB7kCNmaXZ';
 
 try {
     $pdo = new PDO(

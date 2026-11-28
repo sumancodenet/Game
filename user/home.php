@@ -25,16 +25,16 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
   </div>
   <div class="hero-stats">
     <div class="hero-stat">
-      <span>Players</span>
-      <strong id="home-stat-players">—</strong>
+      <span>Min. deposit</span>
+      <strong>₹100</strong>
     </div>
     <div class="hero-stat">
-      <span>Today's pool</span>
-      <strong id="home-stat-pool">—</strong>
+      <span>Age limit</span>
+      <strong>18+</strong>
     </div>
     <div class="hero-stat">
       <span>Live rounds</span>
-      <strong id="home-stat-rounds">24/7</strong>
+      <strong>24/7</strong>
     </div>
   </div>
 </section>
@@ -148,10 +148,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
   }
 
   async function loadHomeStats() {
-    const data = await request('/user/game?action=stats');
-    if (!data || !data.success) return;
-    document.getElementById('home-stat-players').textContent = fmtNumber(data.stats.players || 0);
-    document.getElementById('home-stat-pool').textContent = '₹' + fmtCompact(data.stats.wagered_today || 0);
+    // Hero stats now show static responsible-gaming info (min deposit / 18+ / 24-7).
   }
 
   async function loadHomeRanks() {
