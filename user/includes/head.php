@@ -31,7 +31,7 @@ $initial = initial_of($username);
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/Game/assets/css/theme.css">
 <link rel="stylesheet" href="/Game/assets/css/user.css">
-<script>window.WX_LOGIN = '/Game/user/login.php';</script>
+<script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
 <script src="/Game/assets/js/core.js?v=2"></script>
 <script src="/Game/assets/js/app.js"></script>
 </head>

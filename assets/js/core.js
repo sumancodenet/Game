@@ -4,10 +4,11 @@
 (function () {
   'use strict';
 
-  const API_BASE = '/Game/api';
+  const BASE = window.BASE || '';
+  const API_BASE = BASE + '/api';
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
-  const LOGIN_URL = window.WX_LOGIN || '/Game/user/login.php';
+  const LOGIN_URL = window.WX_LOGIN || (BASE + '/user/login.php');
 
   const inrFormatter = new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: 2,

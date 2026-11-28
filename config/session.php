@@ -27,3 +27,17 @@ if (!function_exists('csrf_token')) {
         return (string)($_SESSION['csrf_token'] ?? '');
     }
 }
+
+// Base path: "/Game" when running from XAMPP's /Game folder, "" on a root deployment.
+if (!defined('BASE')) {
+    $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    define('BASE', strpos($script, '/Game/') !== false ? '/Game' : '');
+}
+
+// Rewrite hardcoded /Game/ URLs in rendered HTML/JS to the active base path.
+// This keeps local XAMPP working while root deployments load assets correctly.
+if (!headers_sent()) {
+    ob_start(function ($buffer) {
+        return str_replace('/Game/', BASE . '/', (string)$buffer);
+    });
+}

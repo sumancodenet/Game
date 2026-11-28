@@ -9,6 +9,14 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
+// CORS: allow the app origin (same-origin requests ignore these, but cross-origin
+// deployments with www/non-www or a local dev host no longer fail).
+$origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+header('Access-Control-Allow-Origin: ' . ($origin !== '' ? $origin : '*'));
+header('Access-Control-Allow-Credentials: true');
+header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, Authorization');
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
