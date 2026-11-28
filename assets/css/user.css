@@ -1721,7 +1721,7 @@
 .auth-title { text-align: center; font-size: 20px; font-weight: 800; }
 .auth-sub { margin-top: 4px; text-align: center; font-size: 12px; color: var(--muted); }
 .auth-tabs { margin: 18px 0; }
-.auth-form { display: flex; flex-direction: column; gap: 12px; }
+.auth-form { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
 .auth-form .field { gap: 6px; }
 .auth-form .input { height: 48px; }
 .auth-submit { margin-top: 4px; height: 50px; font-size: 14px; border-radius: 14px; }
