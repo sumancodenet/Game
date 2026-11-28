@@ -1,0 +1,9 @@
+# .htaccess — URL rewriting & security (Apache)
+RewriteEngine On
+RewriteBase /Game/
+
+# Block direct access to sensitive directories
+RewriteRule ^(config|services|games|sql)/ - [F,L]
+
+# API routing: /api/user/game -> api/index.php?route=user/game
+RewriteRule ^api/(.+)$ api/index.php?route=$1 [QSA,L]

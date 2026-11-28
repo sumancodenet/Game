@@ -1,1 +1,0 @@
-UPDATE settings SET `value`='60' WHERE `key`='round_duration';

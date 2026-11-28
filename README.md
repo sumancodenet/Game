@@ -1,11 +1,13 @@
 # Color Prediction Gaming Platform
 
-Real-money color prediction game (Red/Green/Violet, Big/Small, 0-9) with user + admin panels.
+Real-money color prediction game (Red / Green / Violet, Big / Small, 0–9) with user + admin panels.
+
+**Stack:** PHP + MySQL (backend), Vanilla PHP/HTML/CSS/JS (frontend), EasyPay payments
 
 ## Stack
-- Backend: Node.js (ES6 modules) + Express + Socket.io + MySQL
-- Frontend User: React (Vite) — mobile-first, black/neon theme
-- Frontend Admin: React (Vite) — dashboard
+- Backend: PHP 8+, PDO MySQL, Apache (.htaccess routing)
+- Frontend User: PHP + HTML/CSS/JS — mobile-first, black/neon theme
+- Frontend Admin: PHP + HTML/CSS — dashboard
 - Payments: EasyPay (mock mode by default)
 
 ## Setup
@@ -13,40 +15,27 @@ Real-money color prediction game (Red/Green/Violet, Big/Small, 0-9) with user + 
 ### 1. Database
 Start MySQL (XAMPP or any). Create/import schema:
 ```
-mysql -u root < backend/sql/schema.sql
+mysql -u root < sql/schema.sql
 ```
 
-### 2. Backend
-```
-cd backend
-cp .env.example .env   # edit DB/keys as needed
-npm install
-npm start
-```
-Runs on http://localhost:5000. Admin seeded: username `admin`, password `admin123`.
+### 2. Web Server
+Place this project in your web root (e.g., `htdocs/Game/` for XAMPP).
+Ensure Apache with PHP and mod_rewrite is running.
 
-### 3. User Frontend
-```
-cd frontend-user
-npm install
-npm run dev
-```
-Runs on http://localhost:3000
+Edit `config/db.php` if your DB credentials differ from defaults.
 
-### 4. Admin Frontend
-```
-cd frontend-admin
-npm install
-npm run dev
-```
-Runs on http://localhost:3001
+### 3. Access URLs
+- User site: `http://localhost/Game/user/home.php`
+- Admin site: `http://localhost/Game/admin/login.php`
+- Default admin: `admin` / `admin123`
 
-## Environment (.env)
-All keys in `backend/.env`: DB_HOST/USER/PASSWORD/NAME, JWT_SECRET, EASYPAY_* (mock mode when empty), ADMIN_*, ports, ROUND_DURATION, MIN/MAX_BET, PROFIT_MODE, MIN_PROFIT.
+## Environment Variables
+Edit `config/db.php` for database connection. Game settings are managed via the Admin → Settings page:
+- Round duration, Min/Max bet, Profit Mode, Min Profit
 
 ## Game Win Logic
 - Profit Mode (default ON): round result chosen so admin profit >= MIN_PROFIT (1). Prefers highest profit, occasionally lower-profit profitable result for variance. Forced result (admin) overrides.
-- Set PROFIT_MODE=off for fair RNG.
+- Set Profit Mode=off in Admin → Settings for fair RNG.
 - Admin result control: force next round result (one-time).
 
 ## ⚠️ Compliance
