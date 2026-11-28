@@ -11,14 +11,21 @@
     startedAt: 0,
     duration: 60,
     serverOffset: 0,
+    serverSynced: false,
+    timerRoundId: null,
+    rafId: null,
     selection: null,
     multiplier: 0,
     balance: null,
     lastResultShown: null,
-    sound: localStorage.getItem('wx_sound') === 'on',
+    sound: localStorage.getItem('wx_sound') !== 'off',
     closed: false,
     polling: false,
     inlineOpen: false,
+    tenSecAlerted: false,
+    lastTickSecond: null,
+    audioHintShown: false,
+    closedRoundId: null,
   };
 
   const el = {};
@@ -60,6 +67,8 @@
     el.soundOff = document.querySelector('.sound-off-icon');
     el.roundNote = document.getElementById('round-note');
     el.gameBalance = document.getElementById('game-balance');
+    el.betBoard = document.querySelector('.bet-board');
+    el.betSuspend = document.getElementById('bet-suspend');
   }
 
   function mountOverlays() {
@@ -108,26 +117,63 @@
       if (!Ctx) return null;
       audioCtx = new Ctx();
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state !== 'running') {
+      try { audioCtx.resume(); } catch (e) { /* ignore */ }
+    }
     return audioCtx;
+  }
+
+  // Browsers keep the AudioContext suspended until the page receives a real
+  // user gesture. Unlock it on the first tap/click/key so countdown ticks can
+  // actually be heard later (they fire from requestAnimationFrame, not a click).
+  function unlockAudio() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    // Already running — nothing left to unlock.
+    if (ctx.state === 'running') return;
+    try {
+      if (ctx.state === 'suspended') ctx.resume();
+      // Silent blip — required to fully unlock audio on some mobile browsers.
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (e) { /* ignore */ }
   }
 
   function tone(freq, duration, type, delay) {
     if (!state.sound) return;
     const ctx = ensureAudio();
     if (!ctx) return;
-    const start = ctx.currentTime + (delay || 0);
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, start);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(start);
-    osc.stop(start + duration + 0.02);
+
+    const play = function () {
+      try {
+        const start = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.2, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      } catch (e) { /* never let audio break the timer */ }
+    };
+
+    if (ctx.state === 'suspended') {
+      const res = ctx.resume();
+      if (res && typeof res.then === 'function') {
+        res.then(play).catch(function () { /* blocked until gesture */ });
+      } else {
+        play();
+      }
+    } else {
+      play();
+    }
   }
 
   function updateSoundButton() {
@@ -157,40 +203,102 @@
   function updateTimerUI() {
     if (!state.round) return;
     const now = Date.now() + state.serverOffset;
-    const remaining = Math.max(0, Math.floor((state.endsAt - now) / 1000));
-    if (el.timerDigits) el.timerDigits.textContent = formatClock(remaining);
+    const remainingMs = Math.max(0, state.endsAt - now);
+    // Ceil keeps each second fully visible (e.g. shows 01:00 until the last
+    // second has actually elapsed) and avoids a jump on the first frame.
+    const remaining = Math.ceil(remainingMs / 1000);
+
+    if (el.timerDigits) {
+      const text = formatClock(remaining);
+      if (el.timerDigits.textContent !== text) el.timerDigits.textContent = text;
+    }
+
+    // Tick sound for every second from 10 down to 0.
+    if (remaining > 10) {
+      state.lastTickSecond = null;
+    } else if (state.round && state.round.status === 'betting' && !state.closed
+             && remaining >= 0 && remaining !== state.lastTickSecond) {
+      state.lastTickSecond = remaining;
+      // If audio is still locked by the browser, nudge the player to tap once.
+      if (remaining === 10 && state.sound && !state.audioHintShown
+          && (!audioCtx || audioCtx.state !== 'running') && typeof showToast === 'function') {
+        state.audioHintShown = true;
+        showToast('Tap anywhere once to enable countdown sound', 'info');
+      }
+      tone(remaining === 0 ? 500 : 900, 0.16, 'square');
+      // Small visual pulse so the tick is noticeable even if audio is muted.
+      if (el.timerDigits) {
+        el.timerDigits.classList.remove('tick');
+        void el.timerDigits.offsetWidth;
+        el.timerDigits.classList.add('tick');
+      }
+    }
 
     if (el.timerProgress) {
       const circumference = 2 * Math.PI * 52;
-      const fraction = state.duration > 0 ? Math.min(1, remaining / state.duration) : 0;
+      const durationMs = Math.max(1, state.duration) * 1000;
+      // Use sub-second precision so the ring sweeps smoothly instead of
+      // jumping once per second.
+      const fraction = Math.min(1, remainingMs / durationMs);
       el.timerProgress.style.strokeDasharray = String(circumference);
       el.timerProgress.style.strokeDashoffset = String(circumference * (1 - fraction));
       el.timerProgress.classList.toggle('danger', remaining <= 10);
     }
 
-    if (remaining <= 0 && !state.closed) {
+    if (remainingMs <= 0 && !state.closed) {
       markClosed();
+    }
+  }
+
+  function startTimerLoop() {
+    if (state.rafId !== null) cancelAnimationFrame(state.rafId);
+    const loop = function () {
+      try {
+        updateTimerUI();
+      } catch (e) {
+        // Keep the loop alive even if a sound/UI call fails.
+        if (window.console && console.error) console.error(e);
+      }
+      state.rafId = requestAnimationFrame(loop);
+    };
+    state.rafId = requestAnimationFrame(loop);
+  }
+
+  function setBoardSuspended(suspended) {
+    if (el.betBoard) el.betBoard.classList.toggle('suspended', suspended);
+    if (el.betSuspend) el.betSuspend.hidden = !suspended;
+    if (suspended) {
+      closeInlineBet();
     }
   }
 
   function markClosed() {
     state.closed = true;
+    state.closedRoundId = state.round ? state.round.id : null;
     if (el.roundStatus) {
       el.roundStatus.classList.add('closed');
       if (el.roundStatusText) el.roundStatusText.textContent = 'Awaiting result';
     }
     if (el.roundNote) el.roundNote.textContent = 'Betting closed · revealing result';
     setBettingEnabled(false);
+    // Settlement can take a moment when there are many bets, so blur the
+    // board and block every button until the result is declared.
+    setBoardSuspended(true);
+    // Kick off the settlement request right away instead of waiting for the
+    // next scheduled poll.
+    if (!state.polling) schedulePoll(400);
   }
 
   function markOpen() {
     state.closed = false;
+    state.closedRoundId = null;
     if (el.roundStatus) {
       el.roundStatus.classList.remove('closed');
       if (el.roundStatusText) el.roundStatusText.textContent = 'Betting open';
     }
     if (el.roundNote) el.roundNote.textContent = 'Betting closes when the timer hits 00:00';
     setBettingEnabled(true);
+    setBoardSuspended(false);
   }
 
   function setBettingEnabled(enabled) {
@@ -219,9 +327,20 @@
   function renderRound(round) {
     if (!round) return;
     if (el.roundPeriod) el.roundPeriod.textContent = roundPeriod(round);
-    state.endsAt = round.betting_ends_at_iso ? new Date(round.betting_ends_at_iso).getTime() : Date.now();
-    state.startedAt = round.started_at_iso ? new Date(round.started_at_iso).getTime() : state.endsAt - (round.duration || 60) * 1000;
-    state.duration = Math.max(1, Math.round((state.endsAt - state.startedAt) / 1000));
+
+    // Only (re)initialise the countdown when the round actually changes.
+    // Re-syncing the same round on every poll causes small time jumps.
+    if (state.timerRoundId !== round.id) {
+      const endsAt = round.betting_ends_at_iso ? new Date(round.betting_ends_at_iso).getTime() : Date.now();
+      const startedAt = round.started_at_iso
+        ? new Date(round.started_at_iso).getTime()
+        : endsAt - (round.duration || 60) * 1000;
+      state.endsAt = endsAt;
+      state.startedAt = startedAt;
+      state.duration = Math.max(1, Math.round((endsAt - startedAt) / 1000));
+      state.timerRoundId = round.id;
+      state.lastTickSecond = null;
+    }
     updateTimerUI();
   }
 
@@ -236,7 +355,18 @@
       }
 
       if (data.server_now) {
-        state.serverOffset = new Date(data.server_now).getTime() - Date.now();
+        // The server timestamp has second precision, so recomputing the offset
+        // on every poll makes the countdown jitter. Sync once and keep it
+        // stable unless the clock really drifted.
+        const candidate = new Date(data.server_now).getTime() - Date.now();
+        if (!state.serverSynced) {
+          state.serverOffset = candidate;
+          state.serverSynced = true;
+        } else if (Math.abs(candidate - state.serverOffset) > 3000) {
+          // Only hard-resync if the clock really drifted; otherwise keep the
+          // stable offset so the countdown never jumps between polls.
+          state.serverOffset = candidate;
+        }
       }
 
       const round = data.round;
@@ -261,7 +391,11 @@
 
       // A new betting round must always reset the closed flag left by the
       // previous round. Otherwise its controls remain disabled forever.
-      if (round.status === 'betting') {
+      // While the same round is still settling, keep the board suspended even
+      // if the server briefly still reports it as "betting".
+      if (round.status === 'betting' && state.closedRoundId === round.id) {
+        // Same round we already closed locally — stay suspended.
+      } else if (round.status === 'betting') {
         markOpen();
       } else {
         markClosed();
@@ -395,6 +529,12 @@
   }
 
   function openBetSlip(selection) {
+    // Block the whole board while a round is settling.
+    if (state.closed || !state.round || state.round.status !== 'betting') {
+      showToast('Betting is closed. Result is being declared…', 'warning');
+      return;
+    }
+
     // Toggle: clicking the same selection again closes the inline panel.
     if (state.inlineOpen && state.selection === selection) {
       closeInlineBet();
@@ -631,6 +771,15 @@
     document.querySelectorAll('[data-open-slip]').forEach(function (btn) {
       btn.addEventListener('click', function () { openBetSlip(btn.getAttribute('data-open-slip')); });
     });
+
+    // Unlock audio on the first interaction so the 10→0 countdown ticks are
+    // allowed to play by the browser's autoplay policy.
+    ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, unlockAudio, { passive: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) ensureAudio();
+    });
   }
 
   async function init() {
@@ -641,7 +790,7 @@
     setBettingEnabled(false);
     await fetchRound();
     await Promise.all([loadMyBets(), loadLiveBets(), loadHistory(), refreshBalance()]);
-    setInterval(updateTimerUI, 250);
+    startTimerLoop();
     setInterval(function () {
       if (state.round && state.round.status === 'betting' && !state.closed) {
         loadLiveBets();

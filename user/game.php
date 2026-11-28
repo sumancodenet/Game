@@ -127,6 +127,14 @@ require_once __DIR__ . '/includes/head.php';
   </div>
 
   <div class="bet-footnote" id="bet-limits"><?= icon('shield-check', 'icon icon-xs') ?> Min ₹10 · Max ₹10,000 per bet</div>
+
+  <div class="bet-suspend" id="bet-suspend" hidden>
+    <div class="bet-suspend-inner">
+      <span class="bet-suspend-spinner" aria-hidden="true"></span>
+      <strong>Betting closed</strong>
+      <span>Declaring result…</span>
+    </div>
+  </div>
 </section>
 
 <section class="section anim-up delay-2">
@@ -271,6 +279,6 @@ require_once __DIR__ . '/includes/head.php';
 </div>
 
 <?php
-$pageScript = ['/Game/assets/js/game.js?v=8'];
+$pageScript = ['/Game/assets/js/game.js?v=18'];
 require_once __DIR__ . '/includes/foot.php';
 ?>
