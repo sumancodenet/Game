@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WinX admin.js — dashboard shell, charts, tables
+   LuckyX admin.js — dashboard shell, charts, tables
    ========================================================================== */
 (function () {
   'use strict';

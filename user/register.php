@@ -33,8 +33,8 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-<title>Sign in · WinX</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg">
+<title>Sign in · LuckyX</title>
+<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -49,8 +49,8 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <div class="auth-wrap">
   <aside class="auth-visual">
     <div class="auth-visual-brand">
-      <img src="/Game/assets/img/logo.svg" alt="">
-      <span>WinX</span>
+      <img src="/Game/assets/img/logo.svg?v=2" alt="">
+      <span>LuckyX</span>
     </div>
     <div>
       <div class="auth-visual-copy">
@@ -72,13 +72,13 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
         </div>
       </div>
     </div>
-    <div class="auth-visual-foot">WinX Gaming · 18+ only · Play responsibly</div>
+    <div class="auth-visual-foot">LuckyX Gaming · 18+ only · Play responsibly</div>
   </aside>
 
   <section class="auth-card">
     <div class="auth-logo">
-      <img src="/Game/assets/img/logo.svg" alt="WinX">
-      <span class="auth-logo-name">WinX</span>
+      <img src="/Game/assets/img/logo.svg?v=2" alt="LuckyX">
+      <span class="auth-logo-name">LuckyX</span>
     </div>
 
     <h1 class="auth-title" id="auth-title">Create your account</h1>

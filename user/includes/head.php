@@ -24,8 +24,8 @@ $initial = initial_of($username);
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#06080f">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-<title><?= e($pageTitle) ?> · WinX</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg">
+<title><?= e($pageTitle) ?> · LuckyX</title>
+<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -39,9 +39,9 @@ $initial = initial_of($username);
 <div class="bg-aura" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="app-shell">
   <header class="app-header">
-    <a class="brand" href="/Game/user/home.php" aria-label="WinX home">
-      <img class="brand-logo" src="/Game/assets/img/logo.svg" alt="">
-      <span class="brand-name">WinX</span>
+    <a class="brand" href="/Game/user/home.php" aria-label="LuckyX home">
+      <img class="brand-logo" src="/Game/assets/img/logo.svg?v=2" alt="">
+      <span class="brand-name">LuckyX</span>
       <span class="brand-badge">LIVE</span>
     </a>
     <div class="header-actions">

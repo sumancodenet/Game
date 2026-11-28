@@ -144,6 +144,7 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (typeof loadBalance === 'function') loadBalance();
     loadBets(false);
     document.getElementById('history-refresh').addEventListener('click', function () {
       state.page = 1;

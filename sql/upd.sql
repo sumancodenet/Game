@@ -43,8 +43,8 @@ CREATE INDEX IF NOT EXISTS idx_chat_messages_created ON chat_messages(created_at
 
 -- Update settings with additional defaults if missing
 INSERT IGNORE INTO settings (`key`,`value`) VALUES
-  ('site_name','WinX'),
-  ('support_email','support@winx.example'),
+  ('site_name','LuckyX'),
+  ('support_email','support@luckyX.example'),
   ('maintenance_mode','off');
 
 -- Add composite index on game_rounds for result queries

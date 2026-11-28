@@ -209,7 +209,7 @@ require_once __DIR__ . '/includes/head.php';
     limits: {
       min_deposit: 100, max_deposit: 100000,
       min_withdraw: 100, max_withdraw: 50000,
-      upi_id: 'winx@upi', merchant: 'WinX Gaming',
+      upi_id: 'luckyX@upi', merchant: 'LuckyX Gaming',
     },
     orderId: null,
     pollTimer: null,
@@ -316,16 +316,16 @@ require_once __DIR__ . '/includes/head.php';
     byId('dep-pay-amount').textContent = fmtInr(amount);
     byId('dep-upi').textContent = wallet.selectedUpi;
     var qr = method.qr_image || '';
-    var upiString = 'upi://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR';
+    var upiString = 'upi://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('LuckyX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR';
     if (qr) {
       byId('dep-qr').src = qr;
     } else {
       byId('dep-qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(upiString);
     }
     const links = [
-      { label: 'PhonePe', href: 'phonepe://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
-      { label: 'Paytm', href: 'paytmmp://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
-      { label: 'GPay', href: 'tez://upi/pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('WinX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
+      { label: 'PhonePe', href: 'phonepe://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('LuckyX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
+      { label: 'Paytm', href: 'paytmmp://pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('LuckyX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
+      { label: 'GPay', href: 'tez://upi/pay?pa=' + encodeURIComponent(wallet.selectedUpi) + '&pn=' + encodeURIComponent('LuckyX Gaming') + '&am=' + amount.toFixed(2) + '&cu=INR' },
       { label: 'Other', href: upiString },
     ];
     const appWrap = byId('dep-app-links');
@@ -372,7 +372,7 @@ require_once __DIR__ . '/includes/head.php';
   function generateQr(seed) {
     const wrap = byId('pay-qr');
     let hash = 0;
-    const text = String(seed || 'winx');
+    const text = String(seed || 'luckyX');
     for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
     let cells = '';
     for (let y = 0; y < 7; y++) {

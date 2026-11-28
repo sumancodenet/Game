@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/head.php';
   <div>
     <span class="page-kicker"><?= icon('trophy', 'icon icon-xs') ?> Hall of fame</span>
     <h1 class="page-title">Leaderboard</h1>
-    <p class="page-sub">The sharpest predictors and biggest winners on WinX.</p>
+    <p class="page-sub">The sharpest predictors and biggest winners on LuckyX.</p>
   </div>
   <button class="icon-btn" type="button" id="ranks-refresh" title="Refresh" aria-label="Refresh leaderboard"><?= icon('refresh', 'icon icon-sm') ?></button>
 </div>
@@ -76,15 +76,15 @@ require_once __DIR__ . '/includes/head.php';
     wins: 'Most wins',
   };
   const valueLabels = {
-    balance: 'Balance',
-    winners: 'Won',
+    balance: 'Score',
+    winners: 'Score',
     wins: 'Wins',
   };
 
   function rowValue(row) {
-    if (type === 'balance') return fmtInr(row.balance);
-    if (type === 'winners') return fmtInr(row.payout);
-    return fmtNumber(row.wins);
+    if (!row) return '—';
+    if (type === 'wins') return fmtNumber(row.wins);
+    return fmtNumber(row.score != null ? row.score : (type === 'balance' ? Math.floor((row.balance || 0) / 10) : Math.floor((row.payout || 0) / 10)));
   }
 
   function renderPodium(rows) {
@@ -157,6 +157,7 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (typeof loadBalance === 'function') loadBalance();
     loadRanks();
     document.getElementById('ranks-refresh').addEventListener('click', loadRanks);
     document.getElementById('rank-tabs').addEventListener('click', function (event) {

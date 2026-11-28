@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WinX Design System — theme.css
+   LuckyX Design System — theme.css
    Shared tokens, reset, components and motion for user + admin surfaces.
    ========================================================================== */
 
@@ -598,6 +598,17 @@ ul, ol {
 .toast-warning .toast-icon { background: var(--warning-soft); color: var(--warning); }
 .toast-success { border-color: rgba(34, 229, 140, 0.22); }
 .toast-error { border-color: rgba(255, 77, 109, 0.25); }
+
+/* Hide number input spinners (up/down arrows) */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
 
 /* --------------------------------------------------------------------------
    Modals & bottom sheets

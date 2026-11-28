@@ -146,14 +146,23 @@ if ($action === 'leaderboard') {
     $rows = $stmt->fetchAll();
     $out = [];
     foreach ($rows as $index => $row) {
+        $isMe = (int)$row['id'] === $userId;
+        if ($type === 'balance') {
+            $score = (int)floor(((float)$row['balance']) / 10);
+        } elseif ($type === 'winners') {
+            $score = (int)floor(((float)$row['payout']) / 10);
+        } else {
+            $score = (int)$row['wins'];
+        }
         $out[] = [
             'rank' => $index + 1,
             'id' => (int)$row['id'],
             'username' => (string)$row['username'],
-            'balance' => (float)$row['balance'],
-            'payout' => (float)$row['payout'],
+            'balance' => 0.0,
+            'payout' => 0.0,
             'wins' => (int)$row['wins'],
-            'is_me' => (int)$row['id'] === $userId,
+            'score' => $score,
+            'is_me' => $isMe,
         ];
     }
 

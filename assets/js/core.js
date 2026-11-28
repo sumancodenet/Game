@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WinX core.js — shared client utilities
+   LuckyX core.js — shared client utilities
    ========================================================================== */
 (function () {
   'use strict';
@@ -285,6 +285,14 @@
     colorHex, ballClass, selectionLabel, selectionTone, initials, debounce, copyText,
     qs, qsa, onReady,
   };
+
+  // Prevent mouse-wheel from changing number inputs unless the user types.
+  document.addEventListener('wheel', function (event) {
+    var target = event.target;
+    if (target && target.tagName === 'INPUT' && target.type === 'number') {
+      event.preventDefault();
+    }
+  }, { passive: false });
 
   // Backwards-compatible globals used by page scripts.
   window.request = request;

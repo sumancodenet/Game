@@ -16,8 +16,8 @@ function wallet_limits(PDO $pdo): array
         'max_deposit' => (float)setting($pdo, 'max_deposit', 100000),
         'min_withdraw' => (float)setting($pdo, 'min_withdraw', 100),
         'max_withdraw' => (float)setting($pdo, 'max_withdraw', 50000),
-        'upi_id' => (string)setting($pdo, 'upi_id', 'winx@upi'),
-        'merchant' => (string)setting($pdo, 'merchant_name', 'WinX Gaming'),
+        'upi_id' => (string)setting($pdo, 'upi_id', 'luckyX@upi'),
+        'merchant' => (string)setting($pdo, 'merchant_name', 'LuckyX Gaming'),
     ];
 }
 
@@ -137,7 +137,7 @@ if ($method === 'POST') {
             'payment' => [
                 'upi_id' => $limits['upi_id'],
                 'merchant' => $limits['merchant'],
-                'note' => 'WinX wallet top-up ' . $orderId,
+                'note' => 'LuckyX wallet top-up ' . $orderId,
                 'mode' => 'upi',
             ],
         ]);

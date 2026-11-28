@@ -1,5 +1,5 @@
 /* ==========================================================================
-   WinX game.js — live color prediction client
+   LuckyX game.js — live color prediction client
    ========================================================================== */
 (function () {
   'use strict';

@@ -8,7 +8,7 @@ require_once __DIR__ . '/includes/head.php';
 <div class="page-intro anim-up">
   <div>
     <h1 class="page-intro-title">Operations overview</h1>
-    <p class="page-intro-sub">Everything happening on WinX right now, in one place.</p>
+    <p class="page-intro-sub">Everything happening on LuckyX right now, in one place.</p>
   </div>
   <div class="page-intro-actions">
     <a class="btn btn-ghost btn-sm" href="/Game/admin/result-control.php"><?= icon('target', 'icon icon-sm') ?> Result control</a>

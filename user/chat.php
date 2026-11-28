@@ -126,6 +126,7 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (typeof loadBalance === 'function') loadBalance();
     loadMessages();
     setInterval(loadMessages, 3000);
 

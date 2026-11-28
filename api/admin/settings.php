@@ -19,10 +19,10 @@ $defaults = [
     'max_deposit' => '100000',
     'min_withdraw' => '100',
     'max_withdraw' => '50000',
-    'upi_id' => 'winx@upi',
-    'merchant_name' => 'WinX Gaming',
-    'site_name' => 'WinX',
-    'support_email' => 'support@winx.example',
+    'upi_id' => 'luckyX@upi',
+    'merchant_name' => 'LuckyX Gaming',
+    'site_name' => 'LuckyX',
+    'support_email' => 'support@luckyX.example',
     'maintenance_mode' => 'off',
 ];
 

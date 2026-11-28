@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WinX">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="LuckyX">
   <defs>
     <linearGradient id="wx-g" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
       <stop stop-color="#A78BFA"/>
@@ -12,6 +12,6 @@
   </defs>
   <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#wx-g)"/>
   <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#wx-shine)" opacity="0.35"/>
-  <path d="M15 20.5 23.4 43.5 32 27.2 40.6 43.5 49 20.5" fill="none" stroke="#080B14" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 18 V46 H46" fill="none" stroke="#080B14" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="49" cy="17" r="3.2" fill="#FFD166"/>
 </svg>

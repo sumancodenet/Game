@@ -13,7 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
-    session_name('WINXSESS');
+    session_name('LUCKYXSESS');
     session_start();
 }
 

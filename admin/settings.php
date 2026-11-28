@@ -79,11 +79,11 @@ require_once __DIR__ . '/includes/head.php';
         <div class="settings-row">
           <div>
             <strong class="settings-row-info">UPI ID</strong>
-            <input class="input" id="setting-upi-id" type="text" value="<?= setting($pdo, 'upi_id', 'winx@upi') ?>" data-key="upi_id">
+            <input class="input" id="setting-upi-id" type="text" value="<?= setting($pdo, 'upi_id', 'luckyX@upi') ?>" data-key="upi_id">
           </div>
           <div>
             <strong class="settings-row-info">Merchant name</strong>
-            <input class="input" id="setting-merchant-name" type="text" value="<?= setting($pdo, 'merchant_name', 'WinX Gaming') ?>" data-key="merchant_name">
+            <input class="input" id="setting-merchant-name" type="text" value="<?= setting($pdo, 'merchant_name', 'LuckyX Gaming') ?>" data-key="merchant_name">
           </div>
         </div>
       </div>
@@ -95,11 +95,11 @@ require_once __DIR__ . '/includes/head.php';
         <div class="settings-row">
           <div>
             <strong class="settings-row-info">Site name</strong>
-            <input class="input" id="setting-site-name" type="text" value="<?= setting($pdo, 'site_name', 'WinX') ?>" data-key="site_name">
+            <input class="input" id="setting-site-name" type="text" value="<?= setting($pdo, 'site_name', 'LuckyX') ?>" data-key="site_name">
           </div>
           <div>
             <strong class="settings-row-info">Support email</strong>
-            <input class="input" id="setting-support-email" type="email" value="<?= setting($pdo, 'support_email', 'support@winx.example') ?>" data-key="support_email">
+            <input class="input" id="setting-support-email" type="email" value="<?= setting($pdo, 'support_email', 'support@luckyX.example') ?>" data-key="support_email">
           </div>
         </div>
         <div class="settings-row">
