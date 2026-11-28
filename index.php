@@ -1,6 +1,7 @@
 <?php
 // index.php — Landing splash. Redirects to the player login after 5 seconds.
-$redirect = '/Game/user/login.php';
+$base = (strpos((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/Game/') !== false) ? '/Game' : '';
+$redirect = $base . '/user/login.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">

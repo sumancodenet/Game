@@ -1,9 +1,17 @@
 # .htaccess — URL rewriting & security (Apache)
 RewriteEngine On
-RewriteBase /Game/
+
+# Root-domain deployment: /Game/... links are stripped to the real files.
+# On local XAMPP (where a physical Game folder exists) this is skipped.
+RewriteCond %{DOCUMENT_ROOT}/Game !-d
+RewriteRule ^Game/(.*)$ /$1 [L]
 
 # Block direct access to sensitive directories
 RewriteRule ^(config|services|games|sql)/ - [F,L]
 
 # API routing: /api/user/game -> api/index.php?route=user/game
-RewriteRule ^api/(.+)$ api/index.php?route=$1 [QSA,L]
+# Local XAMPP (/Game folder exists) vs root deployment.
+RewriteCond %{DOCUMENT_ROOT}/Game -d
+RewriteRule ^api/(.+)$ /Game/api/index.php?route=$1 [QSA,L]
+RewriteCond %{DOCUMENT_ROOT}/Game !-d
+RewriteRule ^api/(.+)$ /api/index.php?route=$1 [QSA,L]

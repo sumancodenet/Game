@@ -1,6 +1,7 @@
 <?php
 // admin/index.php — Landing splash. Redirects to the admin login after 5 seconds.
-$redirect = '/Game/admin/login.php';
+$base = (strpos((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/Game/') !== false) ? '/Game' : '';
+$redirect = $base . '/admin/login.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
