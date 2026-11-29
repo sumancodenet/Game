@@ -680,7 +680,8 @@
       showToast('Your wallet has no balance. Add money to place this bet.', 'warning');
     }
 
-    setTimeout(function () { if (el.amount) el.amount.focus(); }, 50);
+    // No auto-focus: keyboard opens only when user taps the input.
+    if (el.amount && !el.amount.value) el.amount.value = String(state.minBet || 10);
   }
 
   async function placeBet() {
@@ -765,6 +766,9 @@
           c.classList.remove('active');
         });
         updatePotential();
+      });
+      el.amount.addEventListener('focus', function () {
+        try { this.select(); } catch (e) {}
       });
     }
 

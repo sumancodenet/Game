@@ -114,6 +114,34 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
       <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
+
+  <a class="featured-card featured-card-chicken" href="/Game/user/chickenroad.php">
+    <div class="featured-top">
+      <span class="featured-icon featured-icon-chicken">🐔</span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Chicken Road
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">Cross the road · Cash out anytime · Up to 124x</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('zap', 'icon icon-xs') ?>
+        <span>Instant</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Hard mode · 10 lanes · Up to 124x</div>
+        <div class="featured-results">
+          <span class="cr-mini-chip">🐔</span>
+          <span class="cr-mini-chip">🛣️</span>
+          <span class="cr-mini-chip">💰</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
 </section>
 
 <section class="section anim-up delay-3">

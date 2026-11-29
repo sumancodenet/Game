@@ -52,6 +52,23 @@ CREATE TABLE IF NOT EXISTS bets (
   FOREIGN KEY (round_id) REFERENCES game_rounds(id)
 );
 
+CREATE TABLE IF NOT EXISTS chickenroad_games (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  stake DECIMAL(12,2) NOT NULL,
+  difficulty VARCHAR(20) NOT NULL DEFAULT 'medium',
+  lane TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  max_lane TINYINT UNSIGNED NOT NULL DEFAULT 12,
+  multiplier DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+  crash_lane TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  status ENUM('active','won','lost') NOT NULL DEFAULT 'active',
+  payout DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  ended_at TIMESTAMP NULL,
+  INDEX idx_cr_user_status (user_id, status),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
 CREATE TABLE IF NOT EXISTS withdraw_requests (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,

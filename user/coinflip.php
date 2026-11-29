@@ -2,7 +2,7 @@
 // user/coinflip.php — Live Coin Flip (30-second rounds)
 $pageTitle = 'Coin Flip';
 $activeNav = 'game';
-$pageScript = ['/Game/assets/js/coinflip.js?v=10'];
+$pageScript = ['/Game/assets/js/coinflip.js?v=11'];
 require_once __DIR__ . '/includes/head.php';
 ?>
 
@@ -76,7 +76,7 @@ require_once __DIR__ . '/includes/head.php';
         <label class="label" for="coin-amount">Bet amount</label>
         <div class="amount-field">
           <span class="amount-currency">₹</span>
-          <input class="input" id="coin-amount" type="number" inputmode="decimal" value="100" min="1" step="1">
+          <input class="input" id="coin-amount" type="number" inputmode="decimal" value="10" min="1" step="1" onfocus="this.select()">
           <button class="amount-max" type="button" id="coin-max">MAX</button>
         </div>
         <div class="amount-chips">

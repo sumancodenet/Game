@@ -195,7 +195,7 @@ require_once __DIR__ . '/includes/head.php';
     <label class="label" for="bet-amount">Bet amount</label>
     <div class="amount-field">
       <span class="amount-currency">₹</span>
-      <input class="input" id="bet-amount" type="number" inputmode="decimal" value="100" min="1" step="1">
+      <input class="input" id="bet-amount" type="number" inputmode="decimal" value="10" min="1" step="1" onfocus="this.select()">
       <button class="amount-max" type="button" data-set-max>MAX</button>
     </div>
     <div class="amount-chips">
@@ -279,6 +279,6 @@ require_once __DIR__ . '/includes/head.php';
 </div>
 
 <?php
-$pageScript = ['/Game/assets/js/game.js?v=18'];
+$pageScript = ['/Game/assets/js/game.js?v=20'];
 require_once __DIR__ . '/includes/foot.php';
 ?>

@@ -266,7 +266,8 @@
 
   function setBoardSuspended(suspended) {
     if (el.betBoard) el.betBoard.classList.toggle('suspended', suspended);
-    if (el.betSuspend) el.betSuspend.hidden = !suspended;
+    // Loader overlay is intentionally not shown; only blur + block clicks.
+    if (el.betSuspend) el.betSuspend.hidden = true;
     if (suspended) {
       closeInlineBet();
     }
@@ -552,7 +553,7 @@
     }
     if (el.betSlipTitle) el.betSlipTitle.textContent = selectionLabel(selection);
     if (el.betSlipSub) el.betSlipSub.textContent = state.multiplier + 'x payout · Round ' + roundPeriod(state.round);
-    if (el.betAmount) el.betAmount.value = el.betAmount.value || '100';
+    if (el.betAmount) el.betAmount.value = el.betAmount.value || '10';
     updatePotential();
 
     const anchor = inlineAnchorFor(selection);
@@ -579,7 +580,7 @@
       return;
     }
 
-    setTimeout(function () { if (el.betAmount) el.betAmount.focus(); }, 50);
+    // No auto-focus: keyboard opens only when user taps the input.
   }
 
   function updatePotential() {
@@ -744,6 +745,9 @@
       el.betAmount.addEventListener('input', function () {
         document.querySelectorAll('[data-amount]').forEach(function (c) { c.classList.remove('active'); });
         updatePotential();
+      });
+      el.betAmount.addEventListener('focus', function () {
+        try { this.select(); } catch (e) {}
       });
     }
 
