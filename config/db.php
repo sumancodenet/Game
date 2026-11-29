@@ -4,18 +4,18 @@
 
 $configs = [
     [
-        'host' => $_ENV['DB_HOST'] ?? 'sql300.infinityfree.com',
-        'port' => $_ENV['DB_PORT'] ?? '3306',
-        'dbname' => $_ENV['DB_NAME'] ?? 'if0_43557950_gamming_db',
-        'user' => $_ENV['DB_USER'] ?? 'if0_43557950',
-        'pass' => $_ENV['DB_PASSWORD'] ?? 'IuvzB7kCNmaXZ',
-    ],
-    [
         'host' => 'localhost',
         'port' => '3306',
         'dbname' => 'gaming_db',
         'user' => 'root',
         'pass' => '',
+    ],
+    [
+        'host' => $_ENV['DB_HOST'] ?? 'sql300.infinityfree.com',
+        'port' => $_ENV['DB_PORT'] ?? '3306',
+        'dbname' => $_ENV['DB_NAME'] ?? 'if0_43557950_gamming_db',
+        'user' => $_ENV['DB_USER'] ?? 'if0_43557950',
+        'pass' => $_ENV['DB_PASSWORD'] ?? 'IuvzB7kCNmaXZ',
     ],
 ];
 
