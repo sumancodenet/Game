@@ -15,6 +15,12 @@ require_once __DIR__ . '/../../config/helpers.php';
 require_once __DIR__ . '/../../services/wallet.php';
 require_once __DIR__ . '/../../services/chickenroadEngine.php';
 
+/** @var string $method */
+/** @var string $resource */
+/** @var array $input */
+/** @var PDO $pdo */
+/** @var int $userId */
+
 $userId = (int)($_SESSION['user_id'] ?? 0);
 
 if (!function_exists('chickenroad_public_config')) {
