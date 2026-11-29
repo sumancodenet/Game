@@ -54,7 +54,7 @@ $navGroups = [
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
-<link rel="stylesheet" href="/Game/assets/css/admin.css?v=2">
+<link rel="stylesheet" href="/Game/assets/css/admin.css?v=6">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/admin/login.php';</script>
 <script src="/Game/assets/js/core.js"></script>
 <script src="/Game/assets/js/admin.js"></script>
