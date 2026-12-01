@@ -99,6 +99,32 @@ require_once __DIR__ . '/includes/head.php';
       <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
+
+  <a class="featured-card featured-card-aviator" href="/Game/user/aviator.php">
+    <div class="featured-top">
+      <span class="featured-icon featured-icon-aviator"><?= icon('plane', 'icon', 20) ?></span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Aviator
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">Watch the multiplier climb · Cash out before the crash</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('clock', 'icon icon-xs') ?>
+        <span id="lg-avi-timer">--:--</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last flights · <span class="mono" id="lg-avi-period">#------</span></div>
+        <div class="featured-results" id="lg-avi-results">
+          <span class="avi-mini-chip">—</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
 </section>
 
 <script>
@@ -106,6 +132,8 @@ require_once __DIR__ . '/includes/head.php';
   let offset = 0;
   let endsAt = 0;
   let coinEndsAt = 0;
+  let aviEndsAt = 0;
+  let aviStatus = '';
 
   function tickTimer() {
     const el = document.getElementById('lg-round-timer');
@@ -118,6 +146,46 @@ require_once __DIR__ . '/includes/head.php';
     if (!el || !coinEndsAt) return;
     const left = Math.max(0, Math.floor((coinEndsAt - (Date.now() + offset)) / 1000));
     el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+  }
+  function tickAviTimer() {
+    const el = document.getElementById('lg-avi-timer');
+    if (!el) return;
+    if (aviStatus === 'flying') { el.textContent = 'Flying'; return; }
+    if (aviStatus === 'result') { el.textContent = 'Crashed'; return; }
+    if (!aviEndsAt) return;
+    const left = Math.max(0, Math.floor((aviEndsAt - (Date.now() + offset)) / 1000));
+    el.textContent = left + 's';
+  }
+
+  function aviChip(mult) {
+    const crash = Number(mult) || 1;
+    const tone = crash < 1.5 ? 'low' : (crash < 3 ? 'mid' : 'high');
+    return '<span class="avi-mini-chip ' + tone + '">' + crash.toFixed(2) + '×</span>';
+  }
+
+  async function loadAviator() {
+    const data = await request('/user/aviator?action=round');
+    if (!data || !data.success || !data.round) return;
+    if (data.server_now) offset = new Date(data.server_now).getTime() - Date.now();
+    aviStatus = data.round.status;
+    aviEndsAt = new Date(data.round.betting_ends_at_iso).getTime();
+    tickAviTimer();
+  }
+
+  async function loadAviatorHistory() {
+    const data = await request('/user/aviator?action=history');
+    if (!data || !data.success) return;
+    const wrap = document.getElementById('lg-avi-results');
+    const period = document.getElementById('lg-avi-period');
+    const recent = (data.history || []).slice(0, 5);
+    if (period && recent.length) {
+      period.textContent = '#' + String(recent[0].round_no || recent[0].id || 0).padStart(6, '0');
+    }
+    if (wrap) {
+      wrap.innerHTML = recent.length
+        ? recent.map(function (item) { return aviChip(item.crash_multiplier); }).join('')
+        : '<span class="avi-mini-chip">—</span>';
+    }
   }
 
   async function loadColor() {
@@ -157,10 +225,15 @@ require_once __DIR__ . '/includes/head.php';
     loadBalance();
     loadColor();
     loadCoin();
+    loadAviator();
+    loadAviatorHistory();
     setInterval(tickTimer, 500);
     setInterval(tickCoinTimer, 500);
+    setInterval(tickAviTimer, 500);
     setInterval(loadColor, 5000);
     setInterval(loadCoin, 5000);
+    setInterval(loadAviator, 3000);
+    setInterval(loadAviatorHistory, 8000);
   });
 })();
 </script>

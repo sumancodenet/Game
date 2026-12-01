@@ -72,6 +72,7 @@ $map = [
         'game'    => 'user/game.php',
         'coinflip'=> 'user/coinflip.php',
         'chickenroad' => 'user/chickenroad.php',
+        'aviator' => 'user/aviator.php',
         'history' => 'user/history.php',
         'payment-methods' => 'user/paymentMethods.php',
         'deposit-request' => 'user/depositRequest.php',

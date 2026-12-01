@@ -14,6 +14,12 @@ $defaults = [
     'round_duration' => '60',
     'coinflip_duration' => '30',
     'coinflip_max_players' => '30',
+    'aviator_betting_duration' => '10',
+    'aviator_result_pause' => '5',
+    'aviator_house_edge' => '0.03',
+    'aviator_growth_rate' => '0.09',
+    'aviator_max_multiplier' => '100',
+    'aviator_forced_crash' => '',
     'profit_mode' => 'on',
     'min_profit' => '1',
     'profit_top_probability' => '0.7',
@@ -76,7 +82,7 @@ if ($method === 'PUT' || $method === 'POST') {
         }
         $value = trim((string)$value);
 
-        if (in_array($key, ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw'], true)) {
+        if (in_array($key, ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_max_multiplier', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw'], true)) {
             if (!is_numeric($value) || (float)$value < 0) {
                 $errors[] = $key . ' must be a positive number';
                 continue;
@@ -93,6 +99,35 @@ if ($method === 'PUT' || $method === 'POST') {
                 $errors[] = 'Coin flip max players must be between 2 and 500';
                 continue;
             }
+            if ($key === 'aviator_betting_duration' && ((int)$value < 5 || (int)$value > 60)) {
+                $errors[] = 'Aviator betting window must be between 5 and 60 seconds';
+                continue;
+            }
+            if ($key === 'aviator_result_pause' && ((int)$value < 2 || (int)$value > 30)) {
+                $errors[] = 'Aviator result pause must be between 2 and 30 seconds';
+                continue;
+            }
+            if ($key === 'aviator_max_multiplier' && ((float)$value < 2 || (float)$value > 1000)) {
+                $errors[] = 'Aviator max multiplier must be between 2 and 1000x';
+                continue;
+            }
+        }
+
+        if ($key === 'aviator_forced_crash' && $value !== '') {
+            if (!is_numeric($value) || (float)$value < 1 || (float)$value > 1000) {
+                $errors[] = 'Aviator forced crash must be between 1 and 1000x or blank';
+                continue;
+            }
+        }
+
+        if ($key === 'aviator_house_edge' && (!is_numeric($value) || (float)$value < 0 || (float)$value > 0.2)) {
+            $errors[] = 'Aviator house edge must be between 0 and 0.2';
+            continue;
+        }
+
+        if ($key === 'aviator_growth_rate' && (!is_numeric($value) || (float)$value < 0.02 || (float)$value > 0.3)) {
+            $errors[] = 'Aviator growth rate must be between 0.02 and 0.3';
+            continue;
         }
 
         if ($key === 'profit_top_probability') {

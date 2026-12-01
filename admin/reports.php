@@ -126,7 +126,7 @@ require_once __DIR__ . '/includes/head.php';
 
   <div id="tab-bets" style="display:none;">
     <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);">
-      <select class="select" id="bet-game" style="max-width:160px;"><option value="">All games</option><option value="color_prediction">Color Prediction</option><option value="coinflip">Coin Flip</option></select>
+      <select class="select" id="bet-game" style="max-width:160px;"><option value="">All games</option><option value="color_prediction">Color Prediction</option><option value="coinflip">Coin Flip</option><option value="aviator">Aviator</option></select>
       <select class="select" id="bet-status" style="max-width:140px;"><option value="">All statuses</option><option value="won">Won</option><option value="lost">Lost</option><option value="pending">Pending</option></select>
       <input class="input" id="bet-user" placeholder="Username…" style="max-width:160px;">
       <button class="btn btn-ghost btn-sm" type="button" id="bet-apply">Apply</button>
@@ -148,7 +148,7 @@ require_once __DIR__ . '/includes/head.php';
 
   <div id="tab-live" style="display:none;">
     <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:center;">
-      <select class="select" id="live-game" style="max-width:180px;"><option value="color_prediction">Color Prediction</option><option value="coinflip">Coin Flip</option></select>
+      <select class="select" id="live-game" style="max-width:180px;"><option value="color_prediction">Color Prediction</option><option value="coinflip">Coin Flip</option><option value="aviator">Aviator</option></select>
       <span class="toolbar-meta" id="live-round-info">—</span>
       <span class="toolbar-meta" id="live-totals" style="margin-left:auto;">—</span>
     </div>

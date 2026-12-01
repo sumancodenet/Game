@@ -3260,3 +3260,488 @@
   .cr-stat { min-width: 64px; }
   .cr-stage { height: 160px; --lane-h: 40px; --cr-focus: 20px; }
 }
+
+/* --------------------------------------------------------------------------
+   Aviator — crash game
+   -------------------------------------------------------------------------- */
+.aviator-hero {
+  position: relative;
+  overflow: hidden;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(251, 146, 60, 0.26);
+  background:
+    radial-gradient(110% 130% at 100% 0%, rgba(251, 146, 60, 0.18), transparent 46%),
+    radial-gradient(110% 150% at 0% 100%, rgba(37, 99, 235, 0.22), transparent 58%),
+    linear-gradient(145deg, #17122e 0%, #141b36 52%, #0a1730 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.aviator-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.avi-players {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.aviator-stage {
+  position: relative;
+  z-index: 1;
+  height: 258px;
+  margin-top: 10px;
+  border-radius: 17px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background:
+    radial-gradient(90% 90% at 18% 92%, rgba(251, 146, 60, 0.16), transparent 45%),
+    radial-gradient(80% 80% at 84% 12%, rgba(56, 189, 248, 0.18), transparent 48%),
+    linear-gradient(180deg, #071126 0%, #0b1c3a 48%, #13284a 74%, #1d1a32 100%);
+  isolation: isolate;
+}
+.aviator-stage.is-flying {
+  box-shadow: inset 0 0 60px rgba(56, 189, 248, 0.12);
+}
+.aviator-stage.is-crashed {
+  animation: aviStageShake 0.52s ease;
+}
+.aviator-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+.avi-sky-haze {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 45% at 50% 108%, rgba(8, 15, 30, 0.9), transparent 60%),
+    radial-gradient(36% 26% at 50% 54%, rgba(56, 189, 248, 0.08), transparent 70%);
+}
+.avi-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 62% 34%, rgba(255, 255, 255, 0.9), transparent 22%),
+    radial-gradient(circle at 62% 34%, rgba(255, 106, 61, 0.85), transparent 58%),
+    rgba(255, 35, 60, 0.28);
+}
+.avi-flash.is-crash { animation: aviFlash 0.7s ease-out; }
+.avi-mult-wrap {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 41%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  width: 100%;
+  padding: 0 16px;
+}
+.avi-mult {
+  font-family: var(--font-display);
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  text-shadow: 0 0 30px rgba(56, 189, 248, 0.35), 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition: color 0.25s ease, text-shadow 0.25s ease;
+}
+.avi-mult .avi-mult-x {
+  display: inline-block;
+  margin-left: 2px;
+  font-size: 0.52em;
+  vertical-align: 0.16em;
+  color: rgba(255, 255, 255, 0.65);
+}
+.avi-mult.is-hot {
+  color: #ffd166;
+  text-shadow: 0 0 34px rgba(255, 209, 102, 0.48), 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.avi-mult.is-danger {
+  color: #ff6b81;
+  text-shadow: 0 0 36px rgba(255, 77, 109, 0.52), 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.avi-mult.is-crashed {
+  animation: aviMultPop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+.avi-mult-label {
+  margin-top: 7px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+.avi-crash-badge {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 15%;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 77, 109, 0.55);
+  background: rgba(60, 8, 20, 0.72);
+  color: #ff8a9c;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: 0 0 28px rgba(255, 77, 109, 0.32);
+  animation: aviBadgeIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.avi-crash-badge[hidden] { display: none; }
+.avi-runway {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(3, 8, 18, 0.72));
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 52%);
+  mask-image: linear-gradient(180deg, transparent, #000 52%);
+}
+.avi-runway i {
+  position: absolute;
+  bottom: 12px;
+  width: 38px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(148, 197, 255, 0.24);
+  animation: aviRunway 2.6s linear infinite;
+}
+.avi-runway i:nth-child(1) { left: 4%; animation-delay: 0s; }
+.avi-runway i:nth-child(2) { left: 24%; animation-delay: 0.42s; }
+.avi-runway i:nth-child(3) { left: 46%; animation-delay: 0.84s; }
+.avi-runway i:nth-child(4) { left: 68%; animation-delay: 1.26s; }
+.avi-runway i:nth-child(5) { left: 88%; animation-delay: 1.68s; }
+
+.aviator-timer-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.avi-clock {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.avi-clock-label {
+  margin-top: 3px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.avi-pot { text-align: right; }
+.avi-pot span {
+  display: block;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.avi-pot strong {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.avi-timer-track {
+  position: relative;
+  z-index: 2;
+  height: 6px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.avi-timer-track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #8b5cf6 56%, #fb923c);
+  transition: width 0.2s linear, background 0.3s ease;
+}
+.avi-timer-track i.danger { background: linear-gradient(90deg, #fb923c, #ff4d6d); }
+
+.aviator-bet-zone {
+  position: relative;
+  z-index: 2;
+  margin-top: 14px;
+}
+.avi-bet-form[hidden],
+.avi-wait[hidden],
+.avi-cashout-wrap[hidden],
+.avi-my-bet[hidden] { display: none; }
+.avi-place-btn { height: 48px; margin-top: 10px; border-radius: 13px; font-weight: 800; }
+.avi-bet-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(12, 16, 28, 0.42);
+  font-size: 10px;
+  color: var(--muted);
+}
+.avi-bet-balance strong { color: var(--gold); font-family: var(--font-display); font-size: 12px; }
+
+.avi-wait {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: rgba(56, 189, 248, 0.08);
+}
+.avi-wait-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+.avi-wait strong { display: block; font-size: 13px; font-weight: 800; }
+.avi-wait span { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
+.avi-wait span strong { display: inline; color: var(--gold); }
+
+.avi-cashout-wrap { position: relative; }
+.avi-cashout-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 66px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #12b981, #22e58c 55%, #a7f3d0 130%);
+  color: #052e1c;
+  cursor: pointer;
+  box-shadow: 0 14px 34px rgba(34, 229, 140, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  animation: aviCashPulse 1.5s ease-in-out infinite;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.avi-cashout-btn:active { transform: scale(0.985); filter: brightness(1.04); }
+.avi-cashout-btn:disabled { opacity: 0.55; animation: none; cursor: wait; }
+.avi-cashout-label { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+.avi-cashout-mult {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.avi-cashout-value {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(5, 46, 28, 0.14);
+}
+
+.avi-my-bet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: rgba(148, 163, 184, 0.05);
+  font-size: 10px;
+  color: var(--muted);
+}
+.avi-my-stake-label { text-transform: uppercase; letter-spacing: 0.1em; font-size: 8px; font-weight: 800; }
+.avi-my-bet strong { color: var(--text); font-family: var(--font-display); font-size: 12px; }
+.avi-my-state { margin-left: auto; font-weight: 700; color: var(--text-2); }
+.avi-my-state.is-win { color: var(--green); }
+.avi-my-state.is-loss { color: var(--red); }
+
+.avi-note {
+  margin-top: 11px;
+  font-size: 9.5px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted-2);
+}
+
+.avi-live-feed .feed-row { align-items: center; }
+.avi-feed-mult {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(34, 229, 140, 0.12);
+  color: var(--green);
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 800;
+}
+.avi-feed-lost { color: var(--muted); }
+.avi-live-feed .feed-sel { background: rgba(251, 146, 60, 0.14); color: #fdba74; }
+
+.avi-history { display: flex; flex-direction: column; }
+.avi-history-row {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr 0.8fr;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--text-2);
+}
+.avi-history-row:last-child { border-bottom: 0; }
+.avi-history-row .period-cell { font-family: var(--font-mono); font-size: 9px; color: var(--muted); }
+.avi-history-time { text-align: right; font-size: 9px; color: var(--muted); }
+.avi-crash-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 62px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(255, 77, 109, 0.32);
+  background: rgba(255, 77, 109, 0.12);
+  color: #ff8a9c;
+}
+.avi-crash-chip.low { border-color: rgba(251, 146, 60, 0.32); background: rgba(251, 146, 60, 0.12); color: #fdba74; }
+.avi-crash-chip.mid { border-color: rgba(255, 209, 102, 0.32); background: rgba(255, 209, 102, 0.12); color: var(--gold); }
+.avi-crash-chip.high { border-color: rgba(34, 229, 140, 0.32); background: rgba(34, 229, 140, 0.12); color: var(--green); }
+
+@keyframes aviStageShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  16% { transform: translate3d(-7px, 3px, 0); }
+  32% { transform: translate3d(6px, -3px, 0); }
+  48% { transform: translate3d(-5px, 2px, 0); }
+  64% { transform: translate3d(4px, -1px, 0); }
+  80% { transform: translate3d(-2px, 1px, 0); }
+}
+@keyframes aviFlash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes aviMultPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@keyframes aviBadgeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.9); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@keyframes aviCashPulse {
+  0%, 100% { box-shadow: 0 14px 34px rgba(34, 229, 140, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+  50% { box-shadow: 0 14px 42px rgba(34, 229, 140, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+}
+@keyframes aviRunway {
+  0% { transform: translateX(-40px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 0.7; }
+  100% { transform: translateX(120px); opacity: 0; }
+}
+
+@media (min-width: 560px) {
+  .aviator-stage { height: 310px; }
+  .avi-mult { font-size: 64px; }
+}
+@media (max-width: 380px) {
+  .aviator-stage { height: 220px; }
+  .avi-mult { font-size: 44px; }
+  .avi-cashout-mult { font-size: 20px; }
+  .avi-cashout-value { font-size: 13px; }
+}
+
+/* Aviator featured card (home / live games hub) */
+.featured-card-aviator {
+  margin-top: 12px;
+  border-color: rgba(251, 146, 60, 0.28);
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(251, 146, 60, 0.18), transparent 48%),
+    linear-gradient(135deg, rgba(74, 38, 22, 0.82), rgba(14, 24, 44, 0.96));
+}
+.featured-card-aviator:hover { border-color: rgba(251, 146, 60, 0.5); }
+.featured-card-aviator .featured-cta { color: #fb923c; }
+.featured-icon-aviator {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  border: 1px solid rgba(251, 146, 60, 0.35);
+  background: linear-gradient(145deg, rgba(251, 146, 60, 0.28), rgba(56, 189, 248, 0.1));
+  color: #fdba74;
+}
+.avi-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 25px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 77, 109, 0.32);
+  background: rgba(255, 77, 109, 0.12);
+  color: #ff8a9c;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.avi-mini-chip.low { border-color: rgba(251, 146, 60, 0.32); background: rgba(251, 146, 60, 0.12); color: #fdba74; }
+.avi-mini-chip.mid { border-color: rgba(255, 209, 102, 0.32); background: rgba(255, 209, 102, 0.12); color: var(--gold); }
+.avi-mini-chip.high { border-color: rgba(34, 229, 140, 0.32); background: rgba(34, 229, 140, 0.12); color: var(--green); }

@@ -142,6 +142,32 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
       <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
+
+  <a class="featured-card featured-card-aviator" href="/Game/user/aviator.php">
+    <div class="featured-top">
+      <span class="featured-icon featured-icon-aviator"><?= icon('plane', 'icon', 20) ?></span>
+      <div class="featured-info">
+        <div class="featured-name">
+          Aviator
+          <span class="featured-live"><span class="live-dot"></span> Live</span>
+        </div>
+        <div class="featured-meta">Rising multiplier · Cash out anytime · Up to 100x</div>
+      </div>
+      <div class="featured-timer">
+        <?= icon('clock', 'icon icon-xs') ?>
+        <span id="home-avi-timer">--:--</span>
+      </div>
+    </div>
+    <div class="featured-bottom">
+      <div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last flights · <span class="mono" id="home-avi-period">#------</span></div>
+        <div class="featured-results" id="home-avi-results">
+          <span class="avi-mini-chip">—</span>
+        </div>
+      </div>
+      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+    </div>
+  </a>
 </section>
 
 <section class="section anim-up delay-3">
@@ -179,6 +205,8 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
   let offset = 0;
   let homeEndsAt = 0;
   let coinEndsAt = 0;
+  let aviEndsAt = 0;
+  let aviStatus = '';
 
   function tickHomeTimer() {
     const el = document.getElementById('home-round-timer');
@@ -192,6 +220,16 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     if (!el || !coinEndsAt) return;
     const left = Math.max(0, Math.floor((coinEndsAt - (Date.now() + offset)) / 1000));
     el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+  }
+
+  function tickHomeAviTimer() {
+    const el = document.getElementById('home-avi-timer');
+    if (!el) return;
+    if (aviStatus === 'flying') { el.textContent = 'Flying'; return; }
+    if (aviStatus === 'result') { el.textContent = 'Crashed'; return; }
+    if (!aviEndsAt) return;
+    const left = Math.max(0, Math.floor((aviEndsAt - (Date.now() + offset)) / 1000));
+    el.textContent = left + 's';
   }
 
   async function loadHomeRound() {
@@ -231,6 +269,37 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
       const side = item.side === 'tails' ? 'tails' : 'heads';
       return '<span class="coin-chip coin-' + side + '">' + (side === 'tails' ? 'T' : 'H') + '</span>';
     }).join('') : '<span class="fs-11 text-muted">No rounds yet</span>';
+  }
+
+  function aviChip(mult) {
+    const crash = Number(mult) || 1;
+    const tone = crash < 1.5 ? 'low' : (crash < 3 ? 'mid' : 'high');
+    return '<span class="avi-mini-chip ' + tone + '">' + crash.toFixed(2) + '×</span>';
+  }
+
+  async function loadHomeAviator() {
+    const data = await request('/user/aviator?action=round');
+    if (!data || !data.success || !data.round) return;
+    if (data.server_now) offset = new Date(data.server_now).getTime() - Date.now();
+    aviStatus = data.round.status;
+    aviEndsAt = new Date(data.round.betting_ends_at_iso).getTime();
+    tickHomeAviTimer();
+  }
+
+  async function loadHomeAviatorResults() {
+    const data = await request('/user/aviator?action=history');
+    if (!data || !data.success) return;
+    const wrap = document.getElementById('home-avi-results');
+    const period = document.getElementById('home-avi-period');
+    const recent = (data.history || []).slice(0, 5);
+    if (period && recent.length) {
+      period.textContent = '#' + String(recent[0].round_no || recent[0].id || 0).padStart(6, '0');
+    }
+    if (wrap) {
+      wrap.innerHTML = recent.length
+        ? recent.map(function (item) { return aviChip(item.crash_multiplier); }).join('')
+        : '<span class="avi-mini-chip">—</span>';
+    }
   }
 
   async function loadHomeStats() {
@@ -281,14 +350,19 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     loadHomeRound();
     loadHomeCoinRound();
     loadHomeCoinResults();
+    loadHomeAviator();
+    loadHomeAviatorResults();
     loadHomeStats();
     loadHomeRanks();
     loadWinnersTicker();
     setInterval(tickHomeTimer, 500);
     setInterval(tickHomeCoinTimer, 500);
+    setInterval(tickHomeAviTimer, 500);
     setInterval(loadHomeRound, 5000);
     setInterval(loadHomeCoinRound, 5000);
     setInterval(loadHomeCoinResults, 5000);
+    setInterval(loadHomeAviator, 5000);
+    setInterval(loadHomeAviatorResults, 8000);
   });
 })();
 </script>

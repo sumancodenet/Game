@@ -144,7 +144,7 @@ if ($method === 'GET') {
         list($from, $to) = report_date_range();
         $where = 'DATE(b.created_at) BETWEEN ? AND ?';
         $params = [$from, $to];
-        if ($game !== '' && in_array($game, ['color_prediction', 'coinflip'], true)) {
+        if ($game !== '' && in_array($game, ['color_prediction', 'coinflip', 'aviator'], true)) {
             $where .= ' AND b.game_type = ?';
             $params[] = $game;
         }
@@ -184,7 +184,7 @@ if ($method === 'GET') {
 
     if ($action === 'live-bets') {
         $game = trim((string)($_GET['game'] ?? 'color_prediction'));
-        if (!in_array($game, ['color_prediction', 'coinflip'], true)) $game = 'color_prediction';
+        if (!in_array($game, ['color_prediction', 'coinflip', 'aviator'], true)) $game = 'color_prediction';
         // current round
         $stmt = $pdo->prepare('SELECT id, round_no, status, betting_ends_at FROM game_rounds WHERE game_type = ? ORDER BY id DESC LIMIT 1');
         $stmt->execute([$game]);

@@ -129,6 +129,11 @@ INSERT INTO settings (`key`,`value`) VALUES
   ('round_duration','60'),
   ('coinflip_duration','30'),
   ('coinflip_max_players','30'),
+  ('aviator_betting_duration','10'),
+  ('aviator_result_pause','5'),
+  ('aviator_house_edge','0.03'),
+  ('aviator_growth_rate','0.09'),
+  ('aviator_max_multiplier','100'),
   ('profit_mode','on'),
   ('min_profit','1'),
   ('profit_top_probability','0.7')

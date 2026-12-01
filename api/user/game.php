@@ -137,8 +137,11 @@ if ($method === 'GET') {
     }
 
     if ($action === 'live-bets') {
-        $stmt = $pdo->prepare('SELECT b.id, b.selection, b.amount, b.created_at, u.username FROM bets b JOIN users u ON u.id = b.user_id JOIN game_rounds r ON r.id = b.round_id WHERE r.game_type = ? AND r.status = "betting" ORDER BY b.id DESC LIMIT 40');
-        $stmt->execute([$gameType]);
+        if ($userId <= 0) {
+            json_out(['success' => true, 'bets' => []]);
+        }
+        $stmt = $pdo->prepare('SELECT b.id, b.selection, b.amount, b.created_at, u.username FROM bets b JOIN users u ON u.id = b.user_id JOIN game_rounds r ON r.id = b.round_id WHERE r.game_type = ? AND r.status = "betting" AND b.user_id = ? ORDER BY b.id DESC LIMIT 40');
+        $stmt->execute([$gameType, $userId]);
         $bets = $stmt->fetchAll();
         foreach ($bets as &$bet) {
             $bet['id'] = (int)$bet['id'];

@@ -87,17 +87,17 @@ if (!function_exists('coinflip_stats')) {
 }
 
 if (!function_exists('coinflip_live_bets')) {
-    function coinflip_live_bets(PDO $pdo, int $roundId): array
+    function coinflip_live_bets(PDO $pdo, int $roundId, int $userId = 0): array
     {
-        if ($roundId <= 0) {
+        if ($roundId <= 0 || $userId <= 0) {
             return [];
         }
         $stmt = $pdo->prepare(
             'SELECT b.id, b.selection AS side, b.amount, b.created_at, u.username
              FROM bets b JOIN users u ON u.id = b.user_id
-             WHERE b.round_id = ? ORDER BY b.id DESC LIMIT 40'
+             WHERE b.round_id = ? AND b.user_id = ? ORDER BY b.id DESC LIMIT 40'
         );
-        $stmt->execute([$roundId]);
+        $stmt->execute([$roundId, $userId]);
         $bets = $stmt->fetchAll();
         foreach ($bets as &$bet) {
             $bet['id'] = (int)$bet['id'];
@@ -163,7 +163,7 @@ if ($method === 'GET') {
             'round' => $roundOut,
             'stats' => $stats,
             'last_result' => $lastResult,
-            'live_bets' => coinflip_live_bets($pdo, (int)$current['id']),
+            'live_bets' => coinflip_live_bets($pdo, (int)$current['id'], $userId),
             'min_bet' => (float)setting($pdo, 'min_bet', 10),
             'max_bet' => (float)setting($pdo, 'max_bet', 10000),
         ]);
@@ -176,7 +176,7 @@ if ($method === 'GET') {
             $stmt->execute([$gameType]);
             $roundId = (int)($stmt->fetchColumn() ?: 0);
         }
-        json_out(['success' => true, 'bets' => coinflip_live_bets($pdo, $roundId)]);
+        json_out(['success' => true, 'bets' => coinflip_live_bets($pdo, $roundId, $userId)]);
     }
 
     if ($action === 'history') {

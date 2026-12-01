@@ -45,7 +45,12 @@ CREATE INDEX IF NOT EXISTS idx_chat_messages_created ON chat_messages(created_at
 INSERT IGNORE INTO settings (`key`,`value`) VALUES
   ('site_name','LuckyX'),
   ('support_email','support@luckyX.example'),
-  ('maintenance_mode','off');
+  ('maintenance_mode','off'),
+  ('aviator_betting_duration','10'),
+  ('aviator_result_pause','5'),
+  ('aviator_house_edge','0.03'),
+  ('aviator_growth_rate','0.09'),
+  ('aviator_max_multiplier','100');
 
 -- Create index on game_rounds for result queries
 CREATE INDEX IF NOT EXISTS idx_game_rounds_type_result ON game_rounds(game_type, status, result(10));
