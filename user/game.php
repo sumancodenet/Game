@@ -44,9 +44,9 @@ require_once __DIR__ . '/includes/head.php';
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <defs>
             <linearGradient id="timerGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#c4b5fd"/>
-              <stop offset="55%" stop-color="#8b5cf6"/>
-              <stop offset="100%" stop-color="#22d3ee"/>
+              <stop offset="0%" stop-color="#f9e7ac"/>
+              <stop offset="55%" stop-color="#d8b76a"/>
+              <stop offset="100%" stop-color="#a3283b"/>
             </linearGradient>
           </defs>
           <circle class="timer-track" cx="60" cy="60" r="52"/>
@@ -279,6 +279,6 @@ require_once __DIR__ . '/includes/head.php';
 </div>
 
 <?php
-$pageScript = ['/Game/assets/js/game.js?v=20'];
+$pageScript = ['/Game/assets/js/game.js?v=21'];
 require_once __DIR__ . '/includes/foot.php';
 ?>

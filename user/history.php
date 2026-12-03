@@ -5,9 +5,9 @@ $activeNav = 'history';
 require_once __DIR__ . '/includes/head.php';
 ?><a href="/Game/user/home.php" class="back-btn" aria-label="Back to home"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M19 5v7a2 2 0 0 1-2 2H7"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/></svg> Back</a><div class="page-head anim-up">
   <div>
-    <span class="page-kicker"><?= icon('history', 'icon icon-xs') ?> Performance</span>
+    <span class="page-kicker"><?= icon('history', 'icon icon-xs') ?> Player ledger · Royale Club</span>
     <h1 class="page-title">Bet History</h1>
-    <p class="page-sub">Every round, every result, all in one place.</p>
+    <p class="page-sub">Every hand, every round, all in one place.</p>
   </div>
   <button class="icon-btn" type="button" id="history-refresh" title="Refresh" aria-label="Refresh history"><?= icon('refresh', 'icon icon-sm') ?></button>
 </div>

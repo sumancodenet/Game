@@ -384,7 +384,7 @@
   function confetti() {
     if (!el.confetti) return;
     el.confetti.innerHTML = '';
-    const colors = ['#8b5cf6', '#22d3ee', '#22e58c', '#ffd166', '#ff4d6d', '#b44cff'];
+    const colors = ['#f0d78c', '#d8b76a', '#a3283b', '#e05a6e', '#35d99a', '#fff3c8'];
     for (let i = 0; i < 34; i++) {
       const piece = document.createElement('span');
       piece.className = 'confetti-piece';

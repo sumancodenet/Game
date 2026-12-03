@@ -31,15 +31,15 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#05070d">
+<meta name="theme-color" content="#0b0907">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-<title>Sign in · LuckyX</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg?v=2">
+<title>Enter the Club · LuckyX Royale</title>
+<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo-royale.svg?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/Game/assets/css/theme.css">
-<link rel="stylesheet" href="/Game/assets/css/user.css">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
+<link rel="stylesheet" href="/Game/assets/css/user.css?v=42">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
 <script src="/Game/assets/js/core.js"></script>
 </head>
@@ -49,18 +49,18 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <div class="auth-wrap">
   <aside class="auth-visual">
     <div class="auth-visual-brand">
-      <img src="/Game/assets/img/logo.svg?v=2" alt="">
-      <span>LuckyX</span>
+      <img src="/Game/assets/img/logo-royale.svg?v=1" alt="">
+      <span>LuckyX <em>Royale</em></span>
     </div>
     <div>
       <div class="auth-visual-copy">
-        <h2>Predict the color.<br><em>Claim the win.</em></h2>
-        <p>Fast rounds, instant payouts and a live community of players. Your next winning streak starts here.</p>
+        <h2>Take your seat.<br><em>Own the night.</em></h2>
+        <p>Private tables, 60-second rounds and instant payouts. Step past the velvet rope and play with the club.</p>
       </div>
       <div class="auth-feature-list">
         <div class="auth-feature">
-          <span class="auth-feature-icon"><?= icon('zap', 'icon icon-sm') ?></span>
-          60-second rounds, 24/7
+          <span class="auth-feature-icon"><?= icon('chip', 'icon icon-sm') ?></span>
+          Live tables and 60-second rounds, 24/7
         </div>
         <div class="auth-feature">
           <span class="auth-feature-icon"><?= icon('wallet', 'icon icon-sm') ?></span>
@@ -72,17 +72,17 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
         </div>
       </div>
     </div>
-    <div class="auth-visual-foot">LuckyX Gaming · 18+ only · Play responsibly</div>
+    <div class="auth-visual-foot">LuckyX Royale · 18+ only · Play responsibly</div>
   </aside>
 
   <section class="auth-card">
     <div class="auth-logo">
-      <img src="/Game/assets/img/logo.svg?v=2" alt="LuckyX">
-      <span class="auth-logo-name">LuckyX</span>
+      <img src="/Game/assets/img/logo-royale.svg?v=1" alt="LuckyX Royale">
+      <span class="auth-logo-name">LuckyX Royale</span>
     </div>
 
-    <h1 class="auth-title" id="auth-title">Welcome back</h1>
-    <p class="auth-sub" id="auth-sub">Sign in to continue your winning streak.</p>
+    <h1 class="auth-title" id="auth-title">Welcome back to the club</h1>
+    <p class="auth-sub" id="auth-sub">Sign in to take your seat at the table.</p>
 
     <form class="auth-form" id="login-form" autocomplete="on">
       <div class="field">
@@ -101,9 +101,9 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
         </div>
       </div>
       <button class="btn btn-primary btn-block auth-submit" type="submit" id="login-submit">
-        <?= icon('zap', 'icon icon-sm') ?> Sign in &amp; play
+        <?= icon('crown', 'icon icon-sm') ?> Enter the club
       </button>
-      <p class="auth-footer" style="margin-top:4px;">New here? <a href="/Game/user/register.php" style="color:var(--brand-3);font-weight:700;">Create a free account</a></p>
+      <p class="auth-footer" style="margin-top:4px;">New here? <a href="/Game/user/register.php" style="color:var(--brand-3);font-weight:700;">Open a Royale account</a></p>
     </form>
 
     <div class="auth-badges">
@@ -112,7 +112,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
       <span class="auth-badge"><?= icon('users', 'icon icon-xs') ?> Live players</span>
     </div>
 
-    <p class="auth-footer">By continuing you confirm you are 18+ and accept our fair-play terms.<br>Need help? Contact support from the app.</p>
+    <p class="auth-footer">By entering you confirm you are 18+ and accept the house rules.<br>Need a hand? Contact the concierge from the app.</p>
   </section>
 </div>
 

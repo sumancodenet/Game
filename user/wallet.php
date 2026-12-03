@@ -6,9 +6,9 @@ require_once __DIR__ . '/includes/head.php';
 ?>
 <div class="page-head anim-up">
   <div>
-    <span class="page-kicker"><?= icon('wallet', 'icon icon-xs') ?> Money center</span>
+    <span class="page-kicker"><?= icon('wallet', 'icon icon-xs') ?> Cashier · Royale Club</span>
     <h1 class="page-title">My Wallet</h1>
-    <p class="page-sub">Add funds, cash out winnings and track every movement.</p>
+    <p class="page-sub">Add chips, cash out winnings and track every movement.</p>
   </div>
   <button class="icon-btn" type="button" data-refresh-balance title="Refresh balance" aria-label="Refresh balance"><?= icon('refresh', 'icon icon-sm') ?></button>
 </div>

@@ -31,21 +31,22 @@ $pageTitle = $pageTitle ?? 'Home';
 $activeNav = $activeNav ?? 'home';
 $username = (string)($_SESSION['username'] ?? 'Player');
 $initial = initial_of($username);
+$memberNo = str_pad((string)($_SESSION['user_id'] ?? 0), 5, '0', STR_PAD_LEFT);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#06080f">
+<meta name="theme-color" content="#0b0907">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
-<title><?= e($pageTitle) ?> · LuckyX</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg?v=2">
+<title><?= e($pageTitle) ?> · LuckyX Royale</title>
+<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo-royale.svg?v=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
-<link rel="stylesheet" href="/Game/assets/css/user.css?v=40">
+<link rel="stylesheet" href="/Game/assets/css/user.css?v=42">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
 <script src="/Game/assets/js/core.js?v=2"></script>
 <script src="/Game/assets/js/app.js"></script>
@@ -54,10 +55,10 @@ $initial = initial_of($username);
 <div class="bg-aura" aria-hidden="true"><span></span><span></span><span></span></div>
 <div class="app-shell">
   <header class="app-header">
-    <a class="brand" href="/Game/user/home.php" aria-label="LuckyX home">
-      <img class="brand-logo" src="/Game/assets/img/logo.svg?v=2" alt="">
+    <a class="brand" href="/Game/user/home.php" aria-label="LuckyX Royale home">
+      <img class="brand-logo" src="/Game/assets/img/logo-royale.svg?v=1" alt="">
       <span class="brand-name">LuckyX</span>
-      <span class="brand-badge">LIVE</span>
+      <span class="brand-badge">ROYALE</span>
     </a>
     <div class="header-actions">
       <a class="balance-pill" href="/Game/user/wallet.php" title="Wallet balance">
@@ -73,9 +74,10 @@ $initial = initial_of($username);
   <div class="profile-menu" id="profile-menu">
     <div class="profile-head">
       <span class="avatar avatar-lg"><?= e($initial) ?></span>
-      <div>
+      <div class="profile-head-copy">
         <strong><?= e($username) ?></strong>
-        <span>Player account</span>
+        <span class="profile-tier"><?= icon('crown', 'icon icon-xs') ?> Gold member</span>
+        <span class="profile-member-no">Member No. <?= e($memberNo) ?></span>
       </div>
     </div>
     <div class="profile-links">

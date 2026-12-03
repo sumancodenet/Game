@@ -8,7 +8,7 @@ require_once __DIR__ . '/includes/head.php';
   <div class="chat-head">
     <span class="chat-head-icon"><?= icon('chat', 'icon', 19) ?></span>
     <div class="chat-head-info">
-      <div class="chat-head-title">Community chat</div>
+      <div class="chat-head-title">Royale Lounge</div>
       <div class="chat-head-sub"><span class="live-dot"></span> <span id="chat-online">Players online</span></div>
     </div>
     <span class="badge badge-success">Live</span>

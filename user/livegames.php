@@ -9,14 +9,18 @@ require_once __DIR__ . '/includes/head.php';
 <a href="/Game/user/home.php" class="back-btn" aria-label="Back to home"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M19 5v7a2 2 0 0 1-2 2H7"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/></svg> Back</a>
 
 <div class="hello-row anim-up">
-  <span class="page-kicker">Live games</span>
-  <h1 class="page-title">Choose a game</h1>
-  <p class="page-sub">Play live rounds and win in real time.</p>
+  <span class="page-kicker">Private gaming floor</span>
+  <h1 class="page-title">VIP Tables</h1>
+  <p class="page-sub">Four live tables. One seat is yours.</p>
 </div>
 
 <section class="section anim-up delay-1">
   <div class="section-head">
-    <h2 class="section-title">Available games</h2>
+    <div>
+      <h2 class="section-title">Open tables</h2>
+      <p class="section-sub">All tables live · Real-time payouts</p>
+    </div>
+    <span class="badge badge-success"><span class="live-dot"></span> Live</span>
   </div>
 
   <a class="featured-card" href="/Game/user/game.php">
@@ -27,7 +31,7 @@ require_once __DIR__ . '/includes/head.php';
           Color Prediction
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">Red · Green · Violet · Big / Small · 0–9</div>
+        <div class="featured-meta">Roulette · Red / Green / Violet · 0–9</div>
       </div>
       <div class="featured-timer">
         <?= icon('clock', 'icon icon-xs') ?>
@@ -41,7 +45,7 @@ require_once __DIR__ . '/includes/head.php';
           <span class="ball ball-sm" style="background:rgba(148,163,184,.12);">–</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 
@@ -53,7 +57,7 @@ require_once __DIR__ . '/includes/head.php';
           Coin Flip
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">30s rounds · Heads · Tails · 2x payout</div>
+        <div class="featured-meta">30s rounds · Heads / Tails · 2× payout</div>
       </div>
       <div class="featured-timer">
         <?= icon('clock', 'icon icon-xs') ?>
@@ -68,7 +72,7 @@ require_once __DIR__ . '/includes/head.php';
           <span class="coin-chip coin-tails">T</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 
@@ -80,7 +84,7 @@ require_once __DIR__ . '/includes/head.php';
           Chicken Road
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">Cross the road · Cash out anytime · Up to 124x</div>
+        <div class="featured-meta">Cross 10 lanes · Cash out anytime · Up to 124×</div>
       </div>
       <div class="featured-timer">
         <?= icon('zap', 'icon icon-xs') ?>
@@ -96,7 +100,7 @@ require_once __DIR__ . '/includes/head.php';
           <span class="cr-mini-chip">💰</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 
@@ -108,7 +112,7 @@ require_once __DIR__ . '/includes/head.php';
           Aviator
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">Watch the multiplier climb · Cash out before the crash</div>
+        <div class="featured-meta">Rising multiplier · Cash out anytime · Up to 100×</div>
       </div>
       <div class="featured-timer">
         <?= icon('clock', 'icon icon-xs') ?>
@@ -122,7 +126,7 @@ require_once __DIR__ . '/includes/head.php';
           <span class="avi-mini-chip">—</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 </section>

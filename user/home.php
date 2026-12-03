@@ -8,12 +8,28 @@ $hour = (int)date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 ?>
 <div class="hello-row anim-up">
-  <span class="page-kicker">Player dashboard</span>
+  <span class="page-kicker">Royale Club · Player dashboard</span>
   <h1 class="page-title"><?= e($greeting) ?>, <?= e($username) ?></h1>
-  <p class="page-sub"><?= e(date('l, d M Y')) ?> · Your next win is one round away.</p>
+  <p class="page-sub"><?= e(date('l, d M Y')) ?> · Your table is ready. Place your bet.</p>
 </div>
 
-<section class="hero-balance anim-up delay-1">
+<div class="royale-hud anim-up">
+  <span class="avatar royale-hud-avatar"><?= e($initial) ?></span>
+  <div class="royale-hud-copy">
+    <span>Royale Club</span>
+    <strong>Gold Member</strong>
+  </div>
+  <span class="royale-hud-badge"><?= icon('crown', 'icon icon-xs') ?> VIP</span>
+  <span class="royale-hud-suits" aria-hidden="true"><i>♠</i><i>♥</i><i>♣</i><i>♦</i></span>
+</div>
+
+<section class="hero-balance royale-member-card anim-up delay-1">
+  <span class="member-shine" aria-hidden="true"></span>
+  <div class="member-strip">
+    <span class="member-brand">LuckyX <em>Royale</em></span>
+    <span class="member-no">No. <?= e($memberNo) ?></span>
+    <span class="member-suits" aria-hidden="true"><i>♠</i><i>♥</i><i>♣</i><i>♦</i></span>
+  </div>
   <div class="hero-top">
     <span class="hero-label">Total wallet balance</span>
     <span class="hero-badge"><span class="live-dot"></span> Secure</span>
@@ -42,11 +58,11 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 <div class="quick-grid anim-up delay-2">
   <a class="quick-tile" href="/Game/user/game.php">
     <span class="quick-icon"><?= icon('gamepad', 'icon', 18) ?></span>
-    <span class="quick-label">Play</span>
+    <span class="quick-label">Tables</span>
   </a>
   <a class="quick-tile" href="/Game/user/history.php">
     <span class="quick-icon"><?= icon('history', 'icon', 18) ?></span>
-    <span class="quick-label">History</span>
+    <span class="quick-label">Ledger</span>
   </a>
   <a class="quick-tile" href="/Game/user/leaderboard.php">
     <span class="quick-icon"><?= icon('trophy', 'icon', 18) ?></span>
@@ -54,13 +70,17 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
   </a>
   <a class="quick-tile" href="/Game/user/chat.php">
     <span class="quick-icon"><?= icon('chat', 'icon', 18) ?></span>
-    <span class="quick-label">Chat</span>
+    <span class="quick-label">Lounge</span>
   </a>
 </div>
 
 <section class="section anim-up delay-2">
   <div class="section-head">
-    <h2 class="section-title">Live games</h2>
+    <div>
+      <h2 class="section-title">VIP Tables</h2>
+      <p class="section-sub">Live rounds · Real-time payouts</p>
+    </div>
+    <a class="section-link" href="/Game/user/livegames.php">View all <?= icon('chevron-right', 'icon icon-xs') ?></a>
   </div>
   <a class="featured-card" href="/Game/user/game.php">
     <div class="featured-top">
@@ -70,7 +90,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
           Color Prediction
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">Red · Green · Violet · Big / Small · 0–9</div>
+        <div class="featured-meta">Roulette · Red / Green / Violet · 0–9</div>
       </div>
       <div class="featured-timer">
         <?= icon('clock', 'icon icon-xs') ?>
@@ -79,12 +99,12 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     </div>
     <div class="featured-bottom">
       <div>
-        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="home-round-period">#------</span></div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Table min ₹10 · Last results · <span class="mono" id="home-round-period">#------</span></div>
         <div class="featured-results" id="home-results">
           <span class="ball ball-sm" style="background:rgba(148,163,184,.12);">–</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 
@@ -96,7 +116,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
           Coin Flip
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">30s rounds · Heads · Tails · 2x payout</div>
+        <div class="featured-meta">30s rounds · Heads / Tails · 2× payout</div>
       </div>
       <div class="featured-timer">
         <?= icon('clock', 'icon icon-xs') ?>
@@ -105,13 +125,13 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     </div>
     <div class="featured-bottom">
       <div>
-        <div class="fs-11 text-muted" style="margin-bottom:5px;">Last results · <span class="mono" id="home-coin-period">#------</span></div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Table min ₹10 · Last results · <span class="mono" id="home-coin-period">#------</span></div>
         <div class="featured-results" id="home-coin-results">
           <span class="coin-chip coin-heads">H</span>
           <span class="coin-chip coin-tails">T</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 
@@ -123,7 +143,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
           Chicken Road
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">Cross the road · Cash out anytime · Up to 124x</div>
+        <div class="featured-meta">Cross 10 lanes · Cash out anytime · Up to 124×</div>
       </div>
       <div class="featured-timer">
         <?= icon('zap', 'icon icon-xs') ?>
@@ -132,14 +152,14 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     </div>
     <div class="featured-bottom">
       <div>
-        <div class="fs-11 text-muted" style="margin-bottom:5px;">Hard mode · 10 lanes · Up to 124x</div>
+        <div class="fs-11 text-muted" style="margin-bottom:5px;">Hard mode · 10 lanes · Up to 124×</div>
         <div class="featured-results">
           <span class="cr-mini-chip">🐔</span>
           <span class="cr-mini-chip">🛣️</span>
           <span class="cr-mini-chip">💰</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 
@@ -151,7 +171,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
           Aviator
           <span class="featured-live"><span class="live-dot"></span> Live</span>
         </div>
-        <div class="featured-meta">Rising multiplier · Cash out anytime · Up to 100x</div>
+        <div class="featured-meta">Rising multiplier · Cash out anytime · Up to 100×</div>
       </div>
       <div class="featured-timer">
         <?= icon('clock', 'icon icon-xs') ?>
@@ -165,18 +185,18 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
           <span class="avi-mini-chip">—</span>
         </div>
       </div>
-      <span class="featured-cta">Play now <?= icon('arrow-right', 'icon icon-xs') ?></span>
+      <span class="featured-cta">Take a seat <?= icon('arrow-right', 'icon icon-xs') ?></span>
     </div>
   </a>
 </section>
 
 <section class="section anim-up delay-3">
-  <a class="promo-card" href="/Game/user/wallet.php?action=deposit">
-    <span class="promo-icon"><?= icon('gift', 'icon', 20) ?></span>
+  <a class="promo-card royale-ticket" href="/Game/user/wallet.php?action=deposit">
+    <span class="promo-icon"><?= icon('ticket', 'icon', 20) ?></span>
     <div style="flex:1;">
-      <div class="promo-title">Daily bonus</div>
-      <div class="promo-text">Get 10% extra on your first deposit</div>
-      <div class="promo-sub">Limited-time welcome offer</div>
+      <div class="promo-title">Daily chips</div>
+      <div class="promo-text">Claim your 10% deposit bonus</div>
+      <div class="promo-sub">Gold member perk · Today only</div>
     </div>
     <?= icon('chevron-right', 'icon', 18) ?>
   </a>
@@ -184,7 +204,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 
 <section class="section anim-up delay-3">
   <div class="section-head">
-    <h2 class="section-title">Top players</h2>
+    <h2 class="section-title">High Rollers</h2>
     <a class="section-link" href="/Game/user/leaderboard.php">View all <?= icon('chevron-right', 'icon icon-xs') ?></a>
   </div>
   <div class="card card-pad-sm">
@@ -196,7 +216,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 
 <div class="winner-ticker anim-up delay-4" id="home-ticker">
   <div class="ticker-track">
-    <span class="ticker-item"><?= icon('trophy', 'icon icon-xs') ?> <strong>Live winners</strong> are loading…</span>
+    <span class="ticker-item"><?= icon('trophy', 'icon icon-xs') ?> <strong>High rollers</strong> are taking their seats…</span>
   </div>
 </div>
 
@@ -329,7 +349,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     const data = await request('/user/history?action=leaderboard&type=winners');
     const track = document.querySelector('#home-ticker .ticker-track');
     if (!data || !data.success || !data.leaderboard.length) {
-      track.innerHTML = '<span class="ticker-item">' + 'Live winners will appear here.' + '</span>';
+      track.innerHTML = '<span class="ticker-item">' + 'High rollers will appear here.' + '</span>';
       return;
     }
     const items = data.leaderboard.slice(0, 8).map(function (row) {

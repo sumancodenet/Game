@@ -95,6 +95,15 @@ if (!function_exists('icon')) {
             'coin' => '<circle cx="12" cy="12" r="9" fill="#f5a524" stroke="#d99a00" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><circle cx="9" cy="9" r="1" fill="rgba(255,255,255,0.7)"/>',
             'badge-check' => '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
             'circle' => '<circle cx="12" cy="12" r="9"/>',
+            'spade' => '<path fill="currentColor" stroke="none" d="M12 2.4C9 6.7 4.8 9.6 4.8 13.3a4.2 4.2 0 0 0 6.6 3.5L10 21h4l-1.4-4.2a4.2 4.2 0 0 0 6.6-3.5c0-3.7-4.2-6.6-7.2-10.9Z"/>',
+            'heart' => '<path fill="currentColor" stroke="none" d="M12 21.2C7.2 16.7 3 13.2 3 9a5.1 5.1 0 0 1 9-3.3A5.1 5.1 0 0 1 21 9c0 4.2-4.2 7.7-9 12.2Z"/>',
+            'club' => '<path fill="currentColor" stroke="none" d="M12 2.3a4.4 4.4 0 0 0-4.4 4.4c0 .5.1 1 .3 1.4a4.4 4.4 0 1 0 .9 8.7L8 21h8l-.8-4.2a4.4 4.4 0 1 0 .9-8.7c.2-.4.3-.9.3-1.4A4.4 4.4 0 0 0 12 2.3Z"/>',
+            'diamond' => '<path fill="currentColor" stroke="none" d="M12 1.8 2.9 9.2a1.1 1.1 0 0 0 0 1.6L12 22.2l9.1-11.4a1.1 1.1 0 0 0 0-1.6L12 1.8Z"/>',
+            'chip' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M18.4 5.6l-2.5 2.5M8.1 15.9l-2.5 2.5"/>',
+            'vault' => '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4.5"/><path d="M12 8v1.5M12 14.5V16M8 12h1.5M14.5 12H16M6.5 6.5 7.6 7.6M16.4 16.4l1.1 1.1M17.5 6.5l-1.1 1.1M7.6 16.4 6.5 17.5"/>',
+            'ticket' => '<path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4Z"/><path d="M9 7v10"/><path d="M15 7v2.5M15 12.5V14.5M15 17v0"/>',
+            'laurel' => '<path d="M6 4c-2 3-2.5 7-1 10 1.2 2.4 3.5 4 6 4.6"/><path d="M18 4c2 3 2.5 7 1 10-1.2 2.4-3.5 4-6 4.6"/><path d="M4.5 7.5C3 8 2.3 9.3 2.5 10.8M6.3 11.5c-1.4.7-2 2-1.7 3.4M8.8 15c-1.2 1-1.4 2.6-.6 3.9"/><path d="M19.5 7.5c1.5.5 2.2 1.8 2 3.3M17.7 11.5c1.4.7 2 2 1.7 3.4M15.2 15c1.2 1 1.4 2.6.6 3.9"/>',
+            'crown-solid' => '<path fill="currentColor" stroke="none" d="M3 7.5 7.6 11 12 4l4.4 7L21 7.5 18.8 18H5.2L3 7.5Z"/><rect x="5" y="19" width="14" height="2" rx="1" fill="currentColor" stroke="none"/>',
         ];
 
         $paths = $icons[$name] ?? $icons['circle'];
