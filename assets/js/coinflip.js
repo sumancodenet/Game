@@ -36,6 +36,10 @@
     flipTimer: null,
     badgeTimer: null,
     spinSoundTimer: null,
+    spinStopTimer: null,
+    lastBarScale: null,
+    lastDanger: null,
+    lastTimerNote: '',
   };
 
   const el = {};
@@ -206,13 +210,24 @@
 
     if (el.timerBar) {
       const durationMs = Math.max(1, state.duration) * 1000;
-      const fraction = Math.min(1, remainingMs / durationMs);
-      el.timerBar.style.width = (fraction * 100).toFixed(2) + '%';
-      el.timerBar.classList.toggle('danger', remaining <= 10);
+      const fraction = Math.min(1, Math.max(0, remainingMs / durationMs));
+      if (state.lastBarScale === null || Math.abs(fraction - state.lastBarScale) > 0.0008) {
+        state.lastBarScale = fraction;
+        el.timerBar.style.transform = 'scaleX(' + fraction.toFixed(4) + ')';
+      }
+      const isDanger = remaining <= 10;
+      if (isDanger !== state.lastDanger) {
+        state.lastDanger = isDanger;
+        el.timerBar.classList.toggle('danger', isDanger);
+      }
     }
 
-    if (el.timerNote && !state.closed && !state.full) {
-      el.timerNote.textContent = remaining <= 10 ? 'Hurry! Betting closes soon' : 'Place your bet now';
+    if (el.timerNote && !state.closed && !state.full && !state.flipping) {
+      const note = remaining <= 10 ? 'Hurry! Betting closes soon' : 'Place your bet now';
+      if (state.lastTimerNote !== note) {
+        state.lastTimerNote = note;
+        el.timerNote.textContent = note;
+      }
     }
 
     if (remainingMs <= 0 && !state.closed) {
@@ -251,13 +266,20 @@
     if (suspended) closeBetPanel();
   }
 
+  function setTimerNote(text) {
+    state.lastTimerNote = text;
+    if (el.timerNote && el.timerNote.textContent !== text) {
+      el.timerNote.textContent = text;
+    }
+  }
+
   function markClosed(reason) {
     if (state.closed && state.closedRoundId === (state.round ? state.round.id : null)) return;
     state.closed = true;
     state.full = false;
     state.closedRoundId = state.round ? state.round.id : null;
     setStatus('closed', 'Awaiting result');
-    if (el.timerNote) el.timerNote.textContent = 'Result is being declared…';
+    setTimerNote('Result is being declared…');
     setSuspended(true, 'Suspended', '', false);
     if (!state.polling) schedulePoll(400);
   }
@@ -267,7 +289,7 @@
     state.full = false;
     state.closedRoundId = null;
     setStatus('open', 'Betting open');
-    if (el.timerNote) el.timerNote.textContent = 'Place your bet now';
+    setTimerNote('Place your bet now');
     setSuspended(false);
   }
 
@@ -276,7 +298,7 @@
     state.closedRoundId = null;
     state.full = true;
     setStatus('closed', 'Players full');
-    if (el.timerNote) el.timerNote.textContent = 'Waiting for the flip';
+    setTimerNote('Waiting for the flip');
     setSuspended(true, 'Suspended', '', false);
   }
 
@@ -433,11 +455,10 @@
           state.closed = false;
           state.closedRoundId = null;
         } else {
-          // Flip already finished; just track the side for next time.
-          if (lastResult.result && lastResult.result.side) {
-            state.coinSide = lastResult.result.side === 'tails' ? 'tails' : 'heads';
-            if (el.coin) el.coin.style.setProperty('--coin-rot', (state.coinSide === 'tails' ? 180 : 0) + 'deg');
-          }
+          // Flip already finished; land coin and show outcome badge immediately
+          // without replaying the finished flip animation.
+          state.flipResultId = lastResult.round_id;
+          finalizeCoinResult(lastResult);
         }
       } else if (lastResult && flipInProgress && !state.flipping) {
         // Page loaded mid-flip: play the remaining animation.
@@ -449,9 +470,6 @@
       renderRound(round, data.stats || {});
       updateStats(data.stats || {});
       if (data.live_bets) renderLiveBets(data.live_bets);
-
-      // Update hasNewResult reference (now using isNewResult computed above).
-      const hasNewResult = isNewResult;
 
       if (state.flipping && lastResult && state.flipResultId !== lastResult.round_id) {
         state.flipResultId = lastResult.round_id;
@@ -479,6 +497,59 @@
 
   /* ---------------------------------------------------------- result feed */
 
+  function finalizeCoinResult(last) {
+    if (!last || !last.result) return;
+    const side = last.result.side === 'tails' ? 'tails' : 'heads';
+    const my = last.my_bets || {};
+    const payout = Number(my.payout) || 0;
+    const staked = Number(my.staked) || 0;
+
+    clearInterval(state.spinSoundTimer);
+    state.spinSoundTimer = null;
+    clearTimeout(state.spinStopTimer);
+    state.spinStopTimer = null;
+
+    if (el.coin) {
+      el.coin.classList.remove('flipping');
+      el.coin.style.animationDelay = '';
+      el.coin.style.setProperty('--coin-rot', (side === 'tails' ? 180 : 0) + 'deg');
+    }
+    state.coinSide = side;
+
+    if (el.resultBadge) {
+      el.resultBadge.hidden = false;
+      el.resultBadge.className = 'coin-result-badge ' + side;
+      el.resultBadge.textContent = sideLabel(side).toUpperCase();
+    }
+
+    if (payout > 0) {
+      showToast(sideLabel(side) + ' won · You won ' + fmtInr(payout), 'success');
+      tone(523, 0.18, 'sine');
+      tone(659, 0.18, 'sine', 0.12);
+      tone(784, 0.3, 'sine', 0.24);
+    } else if (staked > 0) {
+      showToast(sideLabel(side) + ' won · Better luck next round', 'info');
+      tone(330, 0.22, 'sine');
+    } else {
+      showToast(sideLabel(side) + ' won', 'info');
+      tone(660, 0.18, 'sine');
+    }
+
+    state.flipping = false;
+    if (state.round && state.round.status === 'betting' && !state.full) {
+      markOpen();
+    }
+
+    clearTimeout(state.badgeTimer);
+    state.badgeTimer = setTimeout(function () {
+      if (el.resultBadge) el.resultBadge.hidden = true;
+    }, 5000);
+
+    refreshBalance();
+    loadHistory();
+    loadLiveBets();
+  }
+
   function showCoinResult(last, flipStart, flipEnd) {
     if (!last || !last.result) return;
     const side = last.result.side === 'tails' ? 'tails' : 'heads';
@@ -488,6 +559,11 @@
     const fe = flipEnd || (fs + 12000);
     const elapsed = Math.max(0, now - fs);
     const remaining = Math.max(0, fe - now);
+
+    if (remaining <= 50) {
+      finalizeCoinResult(last);
+      return;
+    }
 
     if (el.coin) {
       const startDeg = state.coinSide === 'tails' ? 180 : 0;
@@ -504,73 +580,28 @@
 
     // Keep the result badge hidden until the coin has finished spinning.
     if (el.resultBadge) el.resultBadge.hidden = true;
-
-    if (el.timerNote) el.timerNote.textContent = 'Flipping the coin…';
-
-    const my = last.my_bets || {};
-    const payout = Number(my.payout) || 0;
-    const staked = Number(my.staked) || 0;
+    setTimerNote('Flipping the coin…');
 
     // Spinning sound: only play if we joined near the start of the flip.
     clearInterval(state.spinSoundTimer);
+    clearTimeout(state.spinStopTimer);
     if (elapsed < 500) {
       state.spinSoundTimer = setInterval(function () {
         if (!state.sound) return;
         tone(880, 0.1, 'sine');
       }, 220);
-      // Stop the sound when the flip ends.
-      setTimeout(function () {
+      state.spinStopTimer = setTimeout(function () {
         clearInterval(state.spinSoundTimer);
         state.spinSoundTimer = null;
-      }, 12000 - elapsed);
+      }, Math.max(0, 12000 - elapsed));
     }
 
     // Landing happens when the flip ends (synced to server time).
     clearTimeout(state.flipTimer);
-    state.flipTimer = setTimeout(function () {
-      clearInterval(state.spinSoundTimer);
-      state.spinSoundTimer = null;
-
-      if (el.coin) {
-        el.coin.classList.remove('flipping');
-        el.coin.style.animationDelay = '';
-        el.coin.style.setProperty('--coin-rot', (side === 'tails' ? 180 : 0) + 'deg');
-      }
-      state.coinSide = side;
-
-      if (el.resultBadge) {
-        el.resultBadge.hidden = false;
-        el.resultBadge.className = 'coin-result-badge ' + side;
-        el.resultBadge.textContent = sideLabel(side).toUpperCase();
-      }
-
-      if (payout > 0) {
-        showToast(sideLabel(side) + ' won · You won ' + fmtInr(payout), 'success');
-        tone(523, 0.18, 'sine');
-        tone(659, 0.18, 'sine', 0.12);
-        tone(784, 0.3, 'sine', 0.24);
-      } else if (staked > 0) {
-        showToast(sideLabel(side) + ' won · Better luck next round', 'info');
-        tone(330, 0.22, 'sine');
-      } else {
-        showToast(sideLabel(side) + ' won', 'info');
-        tone(660, 0.18, 'sine');
-      }
-
-      state.flipping = false;
-      if (state.round && state.round.status === 'betting' && !state.full) {
-        markOpen();
-      }
-
-      refreshBalance();
-      loadHistory();
-      loadLiveBets();
-    }, remaining);
-
     clearTimeout(state.badgeTimer);
-    state.badgeTimer = setTimeout(function () {
-      if (el.resultBadge) el.resultBadge.hidden = true;
-    }, remaining + 5000);
+    state.flipTimer = setTimeout(function () {
+      finalizeCoinResult(last);
+    }, remaining);
   }
 
   function renderLiveBets(bets) {
@@ -722,8 +753,11 @@
       showToast(sideLabel(side) + ' bet placed · ' + fmtInr(amount), 'success');
       tone(660, 0.12, 'triangle');
       closeBetPanel();
-      if (data.balance !== undefined) setBalance(data.balance);
-      if (window.loadBalance) window.loadBalance();
+      if (data.balance !== undefined) {
+        setBalance(data.balance);
+      } else if (window.loadBalance) {
+        window.loadBalance();
+      }
       if (state.polling) {
         state.refreshAgain = true;
       } else {

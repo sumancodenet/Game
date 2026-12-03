@@ -2,7 +2,7 @@
 // user/aviator.php — Live Aviator crash game
 $pageTitle = 'Aviator';
 $activeNav = 'game';
-$pageScript = ['/Game/assets/js/aviator.js?v=2'];
+$pageScript = ['/Game/assets/js/aviator.js?v=3'];
 require_once __DIR__ . '/includes/head.php';
 ?>
 

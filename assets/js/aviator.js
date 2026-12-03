@@ -44,6 +44,17 @@
     particles: [],
     shockwaves: [],
     lastFrame: 0,
+    lastBarScale: null,
+    lastDanger: null,
+    lastMultText: '',
+    lastMultTone: '',
+    lastClockText: '',
+    lastClockLabel: '',
+    lastMultLabel: '',
+    lastNoteText: '',
+    lastCashMult: '',
+    lastCashValue: '',
+    endPollRoundId: 0,
   };
 
   var el = {};
@@ -61,6 +72,10 @@
     el.flash = document.getElementById('avi-flash');
     el.crashBadge = document.getElementById('avi-crash-badge');
     el.mult = document.getElementById('avi-mult');
+    if (el.mult) {
+      el.mult.innerHTML = '<span class="avi-mult-num">1.00</span><span class="avi-mult-x">×</span>';
+      el.multNum = el.mult.querySelector('.avi-mult-num');
+    }
     el.multLabel = document.getElementById('avi-mult-label');
     el.clock = document.getElementById('avi-clock');
     el.clockLabel = document.getElementById('avi-clock-label');
@@ -372,8 +387,6 @@
     ctx.save();
     ctx.translate(x, y + bob);
     ctx.rotate(angle);
-    ctx.shadowColor = 'rgba(125, 211, 252, 0.55)';
-    ctx.shadowBlur = 16;
 
     // engine flame
     var flick = 9 + Math.random() * 9;
@@ -437,7 +450,6 @@
     ctx.fill();
 
     // cockpit
-    ctx.shadowBlur = 0;
     ctx.fillStyle = '#0ea5e9';
     ctx.beginPath();
     ctx.ellipse(9, -2.4, 4.6, 2.2, -0.2, 0, Math.PI * 2);
@@ -534,8 +546,11 @@
       angle = flightTangent(p);
 
       state.trail.push({ x: pos.x, y: pos.y, life: 1, hot: Math.random() > 0.55 });
-      for (var i = 0; i < state.trail.length; i++) state.trail[i].life -= dt * 1.35;
-      state.trail = state.trail.filter(function (t) { return t.life > 0; }).slice(-46);
+      for (var i = state.trail.length - 1; i >= 0; i--) {
+        state.trail[i].life -= dt * 1.35;
+        if (state.trail[i].life <= 0) state.trail.splice(i, 1);
+      }
+      if (state.trail.length > 46) state.trail.splice(0, state.trail.length - 46);
       drawTrail();
       drawPlane(pos.x, pos.y, angle, false, time);
     } else {
@@ -548,11 +563,14 @@
 
     // Keep a faint contrail during the result phase.
     if (state.phase === 'result' && state.trail.length) {
-      for (var k = 0; k < state.trail.length; k++) state.trail[k].life -= dt * 0.8;
-      state.trail = state.trail.filter(function (t) { return t.life > 0; });
+      for (var k = state.trail.length - 1; k >= 0; k--) {
+        state.trail[k].life -= dt * 0.8;
+        if (state.trail[k].life <= 0) state.trail.splice(k, 1);
+      }
       drawTrail();
     }
 
+    updateHud();
     requestAnimationFrame(drawFrame);
   }
 
@@ -570,18 +588,26 @@
     if (el.status) el.status.classList.toggle('closed', state.phase !== 'betting');
     if (el.stage) {
       el.stage.classList.toggle('is-flying', state.phase === 'flying');
-      el.stage.classList.toggle('is-crashed', false);
+      if (state.phase !== 'result') {
+        el.stage.classList.remove('is-crashed');
+      }
     }
   }
 
   function resetRound(round) {
+    var wasBetting = state.roundId > 0 && state.phase === 'betting';
     state.roundId = round.id;
     state.phase = round.status === 'flying' ? 'flying' : (round.status === 'result' ? 'result' : 'betting');
     state.lastPhase = state.phase;
+    state.endPollRoundId = 0;
     state.bettingEndsAt = round.betting_ends_at_iso ? new Date(round.betting_ends_at_iso).getTime() : Date.now();
     state.flightStart = round.flight_started_at_iso
       ? new Date(round.flight_started_at_iso).getTime()
       : state.bettingEndsAt;
+    // Defensive: never let flightStart be 0 or in the future once flying.
+    if (state.phase === 'flying' && (!state.flightStart || state.flightStart > Date.now() + state.serverOffset + 1000)) {
+      state.flightStart = Date.now() + state.serverOffset;
+    }
     state.endedAt = round.ended_at_iso ? new Date(round.ended_at_iso).getTime() : 0;
     state.growthRate = Number(round.growth_rate) || 0.09;
     state.resultPause = Number(round.result_pause) || 5;
@@ -594,6 +620,11 @@
     if (el.crashBadge) el.crashBadge.hidden = true;
     if (el.mult) el.mult.classList.remove('is-crashed');
     setRoundUI(round);
+    if (wasBetting && state.phase === 'flying') {
+      triggerTakeoff();
+      state.trail = [];
+    }
+    updateBetUI();
   }
 
   function triggerTakeoff() {
@@ -659,6 +690,9 @@
     state.flightStart = round.flight_started_at_iso
       ? new Date(round.flight_started_at_iso).getTime()
       : state.flightStart;
+    if (nextPhase === 'flying' && (!state.flightStart || state.flightStart > Date.now() + state.serverOffset + 1000)) {
+      state.flightStart = Date.now() + state.serverOffset;
+    }
     state.endedAt = round.ended_at_iso ? new Date(round.ended_at_iso).getTime() : state.endedAt;
     state.growthRate = Number(round.growth_rate) || state.growthRate;
     state.resultPause = Number(round.result_pause) || state.resultPause;
@@ -673,6 +707,8 @@
     }
     if (previous !== 'result' && nextPhase === 'result' && !state.crashedAnimated) {
       triggerCrash();
+      loadHistory();
+      loadLiveBets();
     }
     if (nextPhase !== 'result' && el.crashBadge) {
       el.crashBadge.hidden = true;
@@ -682,32 +718,53 @@
     setRoundUI(round);
   }
 
+  function setTextCached(node, key, text) {
+    if (!node || state[key] === text) return;
+    state[key] = text;
+    node.textContent = text;
+  }
+
+  function setTimerBar(fraction, isDanger) {
+    if (!el.timerBar) return;
+    var clamped = Math.min(1, Math.max(0, fraction));
+    if (state.lastBarScale === null || Math.abs(clamped - state.lastBarScale) > 0.0008) {
+      state.lastBarScale = clamped;
+      el.timerBar.style.transform = 'scaleX(' + clamped.toFixed(4) + ')';
+    }
+    if (isDanger !== state.lastDanger) {
+      state.lastDanger = isDanger;
+      el.timerBar.classList.toggle('danger', isDanger);
+    }
+  }
+
+  function setMultDisplay(numText, tone) {
+    if (el.multNum && state.lastMultText !== numText) {
+      state.lastMultText = numText;
+      el.multNum.textContent = numText;
+    }
+    if (el.mult && state.lastMultTone !== tone) {
+      state.lastMultTone = tone;
+      el.mult.classList.toggle('is-hot', tone === 'hot');
+      el.mult.classList.toggle('is-danger', tone === 'danger');
+    }
+  }
+
   function updateHud() {
     var now = nowServer();
     var remaining = Math.max(0, (state.bettingEndsAt - now) / 1000);
 
     if (state.phase === 'betting') {
-      if (el.clock) el.clock.textContent = formatClock(remaining);
-      if (el.clockLabel) el.clockLabel.textContent = 'Betting closes in';
-      if (el.timerBar) {
-        var span = Math.max(1, (state.bettingEndsAt - (state.round && state.round.started_at_iso
-          ? new Date(state.round.started_at_iso).getTime()
-          : state.bettingEndsAt - 10000)) / 1000);
-        el.timerBar.style.width = Math.min(100, Math.max(0, (remaining / span) * 100)).toFixed(2) + '%';
-        el.timerBar.classList.toggle('danger', remaining <= 3);
-      }
-      if (el.mult) {
-        el.mult.innerHTML = '1.00<span class="avi-mult-x">×</span>';
-        el.mult.classList.remove('is-hot', 'is-danger');
-      }
-      if (el.multLabel) {
-        el.multLabel.textContent = 'Next flight in ' + Math.max(0, Math.ceil(remaining)) + 's';
-      }
-      if (el.note) {
-        el.note.textContent = state.myBet && state.myBet.status === 'pending'
-          ? 'Bet locked in. Wait for takeoff — cash out anytime during the flight.'
-          : 'Place your bet before takeoff. Cash out before the plane crashes.';
-      }
+      setTextCached(el.clock, 'lastClockText', formatClock(remaining));
+      setTextCached(el.clockLabel, 'lastClockLabel', 'Betting closes in');
+      var span = Math.max(1, (state.bettingEndsAt - (state.round && state.round.started_at_iso
+        ? new Date(state.round.started_at_iso).getTime()
+        : state.bettingEndsAt - 10000)) / 1000);
+      setTimerBar(remaining / span, remaining <= 3);
+      setMultDisplay('1.00', '');
+      setTextCached(el.multLabel, 'lastMultLabel', 'Next flight in ' + Math.max(0, Math.ceil(remaining)) + 's');
+      setTextCached(el.note, 'lastNoteText', state.myBet && state.myBet.status === 'pending'
+        ? 'Bet locked in. Wait for takeoff — cash out anytime during the flight.'
+        : 'Place your bet before takeoff. Cash out before the plane crashes.');
       var sec = Math.ceil(remaining);
       if (sec <= 5 && sec >= 0 && sec !== state.lastTickSecond) {
         state.lastTickSecond = sec;
@@ -717,50 +774,38 @@
         }
         tone(sec === 0 ? 520 : 880, 0.1, 'square', 0, 0.07);
       }
+      if (remaining <= 0 && state.roundId && state.endPollRoundId !== state.roundId && !state.polling) {
+        state.endPollRoundId = state.roundId;
+        schedulePoll(120);
+      }
     } else if (state.phase === 'flying') {
       var elapsed = Math.max(0, (now - state.flightStart) / 1000);
       var mult = currentMultiplier();
-      if (el.clock) el.clock.textContent = formatClock(elapsed);
-      if (el.clockLabel) el.clockLabel.textContent = 'Flight time';
-      if (el.timerBar) {
-        el.timerBar.style.width = Math.min(100, flightProgress(elapsed) * 100).toFixed(2) + '%';
-        el.timerBar.classList.remove('danger');
-      }
-      if (el.mult) {
-        el.mult.innerHTML = mult.toFixed(2) + '<span class="avi-mult-x">×</span>';
-        el.mult.classList.toggle('is-hot', mult >= 2 && mult < 10);
-        el.mult.classList.toggle('is-danger', mult >= 10);
-      }
-      if (el.multLabel) el.multLabel.textContent = 'Current multiplier';
-      if (el.note) {
-        el.note.textContent = state.myBet && state.myBet.status === 'pending'
-          ? 'Cash out before the plane crashes!'
-          : 'You are watching this flight. Join the next round.';
-      }
+      setTextCached(el.clock, 'lastClockText', formatClock(elapsed));
+      setTextCached(el.clockLabel, 'lastClockLabel', 'Flight time');
+      setTimerBar(flightProgress(elapsed), false);
+      setMultDisplay(mult.toFixed(2), mult >= 10 ? 'danger' : (mult >= 2 ? 'hot' : ''));
+      setTextCached(el.multLabel, 'lastMultLabel', 'Current multiplier');
+      setTextCached(el.note, 'lastNoteText', state.myBet && state.myBet.status === 'pending'
+        ? 'Cash out before the plane crashes!'
+        : 'You are watching this flight. Join the next round.');
       if (state.myBet && state.myBet.status === 'pending') {
-        if (el.cashMult) el.cashMult.textContent = fmtMult(mult);
-        if (el.cashValue) el.cashValue.textContent = fmtInr(state.myBet.amount * mult);
+        setTextCached(el.cashMult, 'lastCashMult', fmtMult(mult));
+        setTextCached(el.cashValue, 'lastCashValue', fmtInr(state.myBet.amount * mult));
       }
     } else {
-      if (el.clock) el.clock.textContent = '00:00';
-      if (el.clockLabel) el.clockLabel.textContent = 'Flew away at';
-      if (el.timerBar) {
-        el.timerBar.style.width = '100%';
-        el.timerBar.classList.add('danger');
+      setTextCached(el.clock, 'lastClockText', '00:00');
+      setTextCached(el.clockLabel, 'lastClockLabel', 'Flew away at');
+      setTimerBar(1, true);
+      setMultDisplay((Number(state.crashMultiplier) || 1).toFixed(2), 'danger');
+      var nextIn = state.endedAt ? Math.max(0, Math.ceil((state.endedAt + state.resultPause * 1000 - now) / 1000)) : 0;
+      setTextCached(el.multLabel, 'lastMultLabel', nextIn > 0 ? 'Next round in ' + nextIn + 's' : 'Next round starting…');
+      setTextCached(el.note, 'lastNoteText', 'The plane has flown away. Get ready for the next round.');
+      if (nextIn <= 0 && state.roundId && state.endPollRoundId !== -state.roundId && !state.polling) {
+        state.endPollRoundId = -state.roundId;
+        schedulePoll(150);
       }
-      if (el.mult) {
-        el.mult.innerHTML = fmtMult(state.crashMultiplier).replace('×', '<span class="avi-mult-x">×</span>');
-        el.mult.classList.remove('is-hot');
-        el.mult.classList.add('is-danger');
-      }
-      if (el.multLabel) {
-        var nextIn = state.endedAt ? Math.max(0, Math.ceil((state.endedAt + state.resultPause * 1000 - now) / 1000)) : 0;
-        el.multLabel.textContent = nextIn > 0 ? 'Next round in ' + nextIn + 's' : 'Next round starting…';
-      }
-      if (el.note) el.note.textContent = 'The plane has flown away. Get ready for the next round.';
     }
-
-    updateBetUI();
   }
 
   function updateBetUI() {
@@ -907,6 +952,7 @@
       if (data.live_bets) renderLiveBets(data.live_bets);
 
       updateHud();
+      updateBetUI();
 
       var delay = state.phase === 'betting' ? 900 : (state.phase === 'flying' ? 600 : 750);
       schedulePoll(delay);
@@ -1109,17 +1155,17 @@
     resizeCanvas();
     setBalance(0);
     updateHud();
+    updateBetUI();
 
     await fetchRound();
     requestAnimationFrame(drawFrame);
-    await Promise.all([loadLiveBets(), loadHistory(), refreshBalance()]);
+    await Promise.all([loadLiveBets(), loadHistory()]);
 
     setInterval(function () {
       if (state.phase === 'betting') loadLiveBets();
     }, 5000);
 
     setInterval(loadHistory, 20000);
-    setInterval(updateHud, 100);
   }
 
   if (document.readyState === 'loading') {

@@ -28,6 +28,7 @@
     stepping: false,
     outcome: null,
     final: false,
+    resetTimer: null,
   };
 
   var el = {};
@@ -71,9 +72,15 @@
   }
 
   function setBalance(value) {
-    state.balance = Number(value || 0);
-    if (el.balance) el.balance.textContent = money(state.balance);
-    if (typeof window.loadBalance === 'function') window.loadBalance();
+    state.balance = Math.max(0, Number(value || 0));
+    var formatted = money(state.balance);
+    if (el.balance) el.balance.textContent = formatted;
+    document.querySelectorAll('.balance-val').forEach(function (item) {
+      item.textContent = formatted.replace('₹', '');
+    });
+    document.querySelectorAll('.balance-val-full').forEach(function (item) {
+      item.textContent = formatted;
+    });
   }
 
   /* ---------------------------------------------------------------- stage */
@@ -133,13 +140,18 @@
     var laneDir = Math.random() < 0.5 ? 1 : -1;
     var cars = '';
     if (!finish) {
-      var r = Math.random();
-      var count = r < 0.2 ? 1 : (r < 0.55 ? 2 : (r < 0.85 ? 3 : 4));
+      var count = Math.random() < 0.45 ? 1 : 2;
+      var baseDur = rnd(2.2, 3.6);
       for (var c = 0; c < count; c++) {
-        cars += carHtml({ top: rnd(24, 56) });
+        cars += carHtml({
+          dir: laneDir,
+          dur: baseDur,
+          delay: -(rnd(0, baseDur) + c * (baseDur * 0.5)),
+          top: rnd(26, 52),
+        });
       }
     }
-    return '<div class="cr-lane cr-lane-road' + (finish ? ' cr-lane-finish' : '') + '" data-lane="' + lane + '" data-dir="' + (Math.random() < 0.5 ? 1 : -1) + '">'
+    return '<div class="cr-lane cr-lane-road' + (finish ? ' cr-lane-finish' : '') + '" data-lane="' + lane + '" data-dir="' + laneDir + '">'
       + '<span class="cr-lane-mult">' + multiplierAt(cfg, lane).toFixed(2) + 'x</span>'
       + (finish ? '<span class="cr-lane-tag">Finish</span>' : '')
       + cars
@@ -148,7 +160,7 @@
 
   function fillerLaneHtml() {
     return '<div class="cr-lane cr-lane-road cr-lane-filler">'
-      + carHtml({ dur: rnd(4.2, 7.4), delay: -rnd(0, 6), top: rnd(30, 50) })
+      + carHtml({ dur: rnd(4.2, 6.8), delay: -rnd(0, 6), top: rnd(30, 50) })
       + '</div>';
   }
 
@@ -161,7 +173,7 @@
     var stageH = view.stage.clientHeight || 340;
     var laneH = readLaneH();
     var focus = readFocus();
-    var topCount = Math.ceil((stageH - focus) / laneH) + 2;
+    var topCount = Math.min(3, Math.ceil((stageH - focus) / laneH) + 1);
     var bottomCount = 0;
 
     var html = '';
@@ -598,13 +610,15 @@
       return;
     }
 
+    clearTimeout(state.resetTimer);
+    state.resetTimer = null;
     setBusy(true);
     state.outcome = null;
     state.final = false;
     var data = await WX.api('/user/chickenroad', {
       action: 'start',
       amount: amount,
-      difficulty: 'hard',
+      difficulty: state.selected,
     });
     state.busy = false;
     state.stepping = false;
@@ -618,6 +632,7 @@
     state.game = data.game;
     setBalance(data.balance);
     clearCrashCars();
+    view.sig = '';
     renderDifficulty();
     render(false);
     hopChicken();
@@ -669,7 +684,13 @@
     if (lost) {
       setTimeout(crashEffect, 380);
       WX.showToast('A car got you!', 'error');
+      loadHistory();
       setTimeout(function () {
+        state.stepping = false;
+        if (el.cross) { el.cross.disabled = false; el.cross.style.pointerEvents = ''; }
+      }, 680);
+      clearTimeout(state.resetTimer);
+      state.resetTimer = setTimeout(function () {
         if (state.game && state.game.id === data.game.id && state.game.status !== 'active') {
           clearCrashCars();
           if (view.track) {
@@ -678,8 +699,6 @@
           }
           state.game = null;
           state.final = false;
-          state.stepping = false;
-          if (el.cross) { el.cross.disabled = false; el.cross.style.pointerEvents = ''; }
           render(false);
         }
       }, 10000);
@@ -688,11 +707,14 @@
       WX.showToast('You reached the finish line!', 'success');
       loadHistory();
       setTimeout(function () {
+        state.stepping = false;
+        if (el.cross) { el.cross.disabled = false; el.cross.style.pointerEvents = ''; }
+      }, 500);
+      clearTimeout(state.resetTimer);
+      state.resetTimer = setTimeout(function () {
         if (state.game && state.game.id === data.game.id && state.game.status !== 'active') {
           state.game = null;
           state.final = false;
-          state.stepping = false;
-          if (el.cross) { el.cross.disabled = false; el.cross.style.pointerEvents = ''; }
           render(false);
         }
       }, 1600);
@@ -702,7 +724,7 @@
         state.stepping = false;
         if (el.cross) { el.cross.disabled = false; el.cross.style.pointerEvents = ''; }
         render(false);
-      }, 600);
+      }, 520);
     }
   }
 
@@ -735,11 +757,14 @@
     WX.showToast('Cashed out ' + money(data.game.payout), 'success');
     loadHistory();
     setTimeout(function () {
+      state.stepping = false;
+      if (el.cashout) { el.cashout.disabled = false; el.cashout.style.pointerEvents = ''; }
+    }, 450);
+    clearTimeout(state.resetTimer);
+    state.resetTimer = setTimeout(function () {
       if (state.game && state.game.id === data.game.id && state.game.status !== 'active') {
         state.game = null;
         state.final = false;
-        state.stepping = false;
-        if (el.cashout) { el.cashout.disabled = false; el.cashout.style.pointerEvents = ''; }
         render(false);
       }
     }, 1600);
@@ -860,12 +885,12 @@
     }, true);
   }
 
-  WX.onReady(function () {
+  WX.onReady(async function () {
     bind();
     setupExitGuard();
     render(false);
-    loadConfig();
-    loadState();
+    await loadConfig();
+    await loadState();
     loadHistory();
   });
 })();

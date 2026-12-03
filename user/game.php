@@ -279,6 +279,6 @@ require_once __DIR__ . '/includes/head.php';
 </div>
 
 <?php
-$pageScript = ['/Game/assets/js/game.js?v=21'];
+$pageScript = ['/Game/assets/js/game.js?v=22'];
 require_once __DIR__ . '/includes/foot.php';
 ?>

@@ -2,7 +2,7 @@
 // user/chickenroad.php — Solo Chicken Road game
 $pageTitle = 'Chicken Road';
 $activeNav = 'game';
-$pageScript = ['/Game/assets/js/chickenroad.js?v=20'];
+$pageScript = ['/Game/assets/js/chickenroad.js?v=21'];
 require_once __DIR__ . '/includes/head.php';
 ?>
 

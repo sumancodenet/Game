@@ -2,7 +2,7 @@
 // user/coinflip.php — Live Coin Flip (30-second rounds)
 $pageTitle = 'Coin Flip';
 $activeNav = 'game';
-$pageScript = ['/Game/assets/js/coinflip.js?v=11'];
+$pageScript = ['/Game/assets/js/coinflip.js?v=12'];
 require_once __DIR__ . '/includes/head.php';
 ?>
 

@@ -21,11 +21,14 @@
     sound: localStorage.getItem('wx_sound') !== 'off',
     closed: false,
     polling: false,
+    pollTimer: null,
     inlineOpen: false,
     tenSecAlerted: false,
     lastTickSecond: null,
     audioHintShown: false,
     closedRoundId: null,
+    lastDashOffset: null,
+    lastDanger: null,
   };
 
   const el = {};
@@ -69,6 +72,9 @@
     el.gameBalance = document.getElementById('game-balance');
     el.betBoard = document.querySelector('.bet-board');
     el.betSuspend = document.getElementById('bet-suspend');
+    if (el.timerProgress) {
+      el.timerProgress.style.strokeDasharray = String(2 * Math.PI * 52);
+    }
   }
 
   function mountOverlays() {
@@ -237,12 +243,17 @@
     if (el.timerProgress) {
       const circumference = 2 * Math.PI * 52;
       const durationMs = Math.max(1, state.duration) * 1000;
-      // Use sub-second precision so the ring sweeps smoothly instead of
-      // jumping once per second.
       const fraction = Math.min(1, remainingMs / durationMs);
-      el.timerProgress.style.strokeDasharray = String(circumference);
-      el.timerProgress.style.strokeDashoffset = String(circumference * (1 - fraction));
-      el.timerProgress.classList.toggle('danger', remaining <= 10);
+      const offset = circumference * (1 - fraction);
+      if (state.lastDashOffset === null || Math.abs(offset - state.lastDashOffset) > 0.05) {
+        state.lastDashOffset = offset;
+        el.timerProgress.style.strokeDashoffset = offset.toFixed(2);
+      }
+      const isDanger = remaining <= 10;
+      if (isDanger !== state.lastDanger) {
+        state.lastDanger = isDanger;
+        el.timerProgress.classList.toggle('danger', isDanger);
+      }
     }
 
     if (remainingMs <= 0 && !state.closed) {
@@ -402,7 +413,7 @@
         markClosed();
       }
 
-      if (switched && data.last_result && data.last_result.round_id === previousId
+      if (switched && data.last_result && data.last_result.round_id >= previousId
         && state.lastResultShown !== data.last_result.round_id) {
         state.lastResultShown = data.last_result.round_id;
         showResult(data.last_result);
@@ -412,11 +423,6 @@
         loadHistory();
       }
 
-      if (data.last_result && data.last_result.my_bets && data.last_result.my_bets.payout > 0
-        && state.lastResultShown === data.last_result.round_id) {
-        // already shown above
-      }
-
       schedulePoll(round.status === 'betting' ? 3000 : 1200);
     } finally {
       state.polling = false;
@@ -424,7 +430,8 @@
   }
 
   function schedulePoll(delay) {
-    setTimeout(fetchRound, delay);
+    clearTimeout(state.pollTimer);
+    state.pollTimer = setTimeout(fetchRound, delay);
   }
 
   function renderMyBets(data) {
@@ -632,12 +639,13 @@
       showToast(selectionLabel(state.selection) + ' bet placed · ' + fmtInr(amount), 'success');
       closeInlineBet();
       tone(660, 0.12, 'triangle');
-      loadBalance();
-      loadMyBets();
-      loadLiveBets();
       if (data.balance !== undefined) {
         setBalance(data.balance);
+      } else {
+        loadBalance();
       }
+      loadMyBets();
+      loadLiveBets();
     } else {
       const message = (data && data.message) || 'Bet could not be placed';
       if (el.betBalanceMessage && /insufficient balance/i.test(message)) {
