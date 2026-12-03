@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LuckyX Royale</string>
+    <string name="title_activity_main">LuckyX Royale</string>
+    <string name="package_name">com.luckyx.royale</string>
+    <string name="custom_url_scheme">com.luckyx.royale</string>
+</resources>

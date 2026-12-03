@@ -5575,3 +5575,156 @@
   .featured-timer { font-size: 11px; }
   .member-brand { letter-spacing: 0.18em; font-size: 9px; }
 }
+
+/* ==========================================================================
+   App download page (user/download.php)
+   ========================================================================== */
+
+.mt-16 { margin-top: 16px; }
+.mt-14 { margin-top: 14px; }
+.ml-auto { margin-left: auto; }
+.fs-10 { font-size: 10px; }
+.fw-700 { font-weight: 700; }
+.text-center { text-align: center; }
+
+.app-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(216, 183, 106, 0.06), rgba(25, 19, 13, 0.4));
+  box-shadow: inset 0 1px 0 rgba(216, 183, 106, 0.08);
+}
+
+.app-icon-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  border: 1px solid rgba(216, 183, 106, 0.34);
+  background: radial-gradient(circle at 50% 40%, rgba(216, 183, 106, 0.2), rgba(7, 6, 5, 0.8));
+  box-shadow: 0 0 30px rgba(216, 183, 106, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.app-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+}
+
+.app-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #a3283b, #d8b76a);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 3px 8px rgba(163, 40, 59, 0.4);
+}
+
+.app-details { flex: 1; min-width: 0; }
+
+.app-name {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 3px 0;
+  background: linear-gradient(180deg, #fff8e4 0%, #f0d78c 52%, #b98d36 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.app-version {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+
+.app-size {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(216, 183, 106, 0.14);
+  background: rgba(21, 16, 10, 0.5);
+}
+
+.f-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(216, 183, 106, 0.24);
+  background: rgba(216, 183, 106, 0.08);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+}
+
+.f-title {
+  font-size: 11px;
+  font-weight: 700;
+  margin: 0 0 2px 0;
+  color: #eadfc6;
+}
+
+.f-sub {
+  font-size: 9px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.note-box {
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(216, 183, 106, 0.3);
+  background: rgba(163, 40, 59, 0.08);
+  color: #c9b993;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+@media (max-width: 380px) {
+  .features-grid { grid-template-columns: 1fr; }
+  .app-icon-wrap { width: 64px; height: 64px; }
+  .app-icon { width: 42px; height: 42px; }
+  .app-name { font-size: 17px; }
+}

@@ -17,9 +17,9 @@
       <span class="nav-icon-wrap"><?= icon('chip', 'icon', 19) ?></span>
       <span class="nav-label">Cashier</span>
     </a>
-    <a class="nav-item" data-nav-key="chat" href="/Game/user/chat.php">
-      <span class="nav-icon-wrap"><?= icon('chat', 'icon', 19) ?></span>
-      <span class="nav-label">Lounge</span>
+    <a class="nav-item" data-nav-key="download" href="/Game/user/download.php">
+      <span class="nav-icon-wrap"><?= icon('download', 'icon', 19) ?></span>
+      <span class="nav-label">App</span>
     </a>
   </nav>
 </div>
