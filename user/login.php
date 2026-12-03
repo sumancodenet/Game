@@ -34,7 +34,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <meta name="theme-color" content="#0b0907">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <title>Enter the Club · LuckyX Royale</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo-royale.svg?v=1">
+<link rel="icon" type="image/svg+xml" href="<?= BASE ?>/assets/img/logo-royale.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -49,7 +49,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <div class="auth-wrap">
   <aside class="auth-visual">
     <div class="auth-visual-brand">
-      <img src="/Game/assets/img/logo-royale.svg?v=1" alt="">
+      <img src="<?= BASE ?>/assets/img/logo-royale.svg?v=2" alt="">
       <span>LuckyX <em>Royale</em></span>
     </div>
     <div>
@@ -77,7 +77,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 
   <section class="auth-card">
     <div class="auth-logo">
-      <img src="/Game/assets/img/logo-royale.svg?v=1" alt="LuckyX Royale">
+      <img src="<?= BASE ?>/assets/img/logo-royale.svg?v=2" alt="LuckyX Royale">
       <span class="auth-logo-name">LuckyX Royale</span>
     </div>
 

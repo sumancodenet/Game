@@ -49,7 +49,7 @@ $navGroups = [
 <meta name="theme-color" content="#05070d">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <title><?= e($pageTitle) ?> · LuckyX Admin</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg?v=2">
+<link rel="icon" type="image/svg+xml" href="<?= BASE ?>/assets/img/logo.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -64,7 +64,7 @@ $navGroups = [
 <div class="admin-shell">
   <aside class="sidebar" id="sidebar">
     <a class="sidebar-brand" href="/Game/admin/dashboard.php">
-      <img src="/Game/assets/img/logo.svg?v=2" alt="">
+      <img src="<?= BASE ?>/assets/img/logo.svg?v=2" alt="">
       <span class="sidebar-brand-text">
         <span class="sidebar-brand-name">LuckyX</span>
         <span class="sidebar-brand-sub">Admin console</span>

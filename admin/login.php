@@ -33,7 +33,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'admin') 
 <meta name="theme-color" content="#05070d">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <title>Admin sign in · LuckyX</title>
-<link rel="icon" type="image/svg+xml" href="/Game/assets/img/logo.svg?v=2">
+<link rel="icon" type="image/svg+xml" href="<?= BASE ?>/assets/img/logo.svg?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -46,7 +46,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'admin') 
 <div class="admin-login-wrap">
   <aside class="admin-login-visual">
     <div class="admin-login-visual-brand">
-      <img src="/Game/assets/img/logo.svg?v=2" alt="">
+      <img src="<?= BASE ?>/assets/img/logo.svg?v=2" alt="">
       <span>LuckyX Admin</span>
     </div>
     <div>
@@ -65,7 +65,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'admin') 
 
   <section class="admin-login-card">
     <div class="admin-login-brand">
-      <img src="/Game/assets/img/logo.svg?v=2" alt="LuckyX">
+      <img src="<?= BASE ?>/assets/img/logo.svg?v=2" alt="LuckyX">
       <span class="admin-login-brand-name">LuckyX</span>
     </div>
     <h1 class="admin-login-title">Admin console</h1>

@@ -28,10 +28,28 @@ if (!function_exists('csrf_token')) {
     }
 }
 
-// Base path: "/Game" when running from XAMPP's /Game folder, "" on a root deployment.
+// Base path: derived from the current script so the app works from a domain
+// root, XAMPP's /Game folder, or any renamed sub-folder (e.g. /luckyx).
 if (!defined('BASE')) {
-    $docRoot = rtrim(str_replace('\\', '/', (string)($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
-    define('BASE', is_file($docRoot . '/Game/index.php') ? '/Game' : '');
+    $scriptName = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    $scriptDir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
+    if ($scriptDir === '.' || $scriptDir === '/') {
+        $scriptDir = '';
+    }
+
+    if (PHP_SAPI === 'cli' || $scriptName === '' || $scriptName[0] !== '/') {
+        // CLI (install scripts) or an unusual SAPI: fall back to a filesystem probe.
+        $docRoot = rtrim(str_replace('\\', '/', (string)($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+        $base = is_file($docRoot . '/Game/index.php') ? '/Game' : '';
+    } else {
+        // Pages live in /admin, /user and /api. Their parent is the app root.
+        $base = preg_replace('#/(admin|user|api)$#', '', $scriptDir);
+        if ($base === null) {
+            $base = $scriptDir;
+        }
+    }
+
+    define('BASE', $base);
 }
 
 // Rewrite hardcoded /Game/ URLs in rendered HTML/JS to the active base path.
