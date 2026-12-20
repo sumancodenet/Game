@@ -34,7 +34,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     <span class="hero-label">Total wallet balance</span>
     <span class="hero-badge"><span class="live-dot"></span> Secure</span>
   </div>
-  <div class="hero-amount"><span class="currency">₹</span><span class="balance-val-full">0.00</span></div>
+  <div class="hero-amount"><span class="currency">₹</span><span class="balance-val-full"><?= e(number_format($walletBalance, 2, '.', '')) ?></span></div>
   <div class="hero-actions">
     <a class="btn btn-primary" href="/Game/user/wallet.php?action=deposit"><?= icon('plus', 'icon icon-sm') ?> Add money</a>
     <a class="btn btn-ghost" href="/Game/user/wallet.php?action=withdraw"><?= icon('arrow-up-right', 'icon icon-sm') ?> Withdraw</a>
@@ -51,6 +51,34 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     <div class="hero-stat">
       <span>Live rounds</span>
       <strong>24/7</strong>
+    </div>
+  </div>
+</section>
+
+<section class="section anim-up delay-2" id="home-onboarding" hidden>
+  <div class="card card-pad-sm">
+    <div class="section-head" style="margin-bottom:0;">
+      <div>
+        <h2 class="section-title">Start in 3 steps</h2>
+        <p class="section-sub">New here? You are ready in under a minute.</p>
+      </div>
+    </div>
+    <div class="onboard-steps">
+      <a class="onboard-step" href="/Game/user/wallet.php?action=deposit">
+        <span class="auth-step-num">1</span>
+        <div class="onboard-step-copy"><strong>Add money</strong><small>Deposit via UPI to your wallet</small></div>
+        <?= icon('chevron-right', 'icon icon-xs') ?>
+      </a>
+      <a class="onboard-step" href="/Game/user/livegames.php">
+        <span class="auth-step-num">2</span>
+        <div class="onboard-step-copy"><strong>Pick a game</strong><small>Color, Coin Flip, Aviator or Chicken Road</small></div>
+        <?= icon('chevron-right', 'icon icon-xs') ?>
+      </a>
+      <a class="onboard-step" href="/Game/user/wallet.php?action=withdraw">
+        <span class="auth-step-num">3</span>
+        <div class="onboard-step-copy"><strong>Cash out</strong><small>Withdraw winnings to UPI or bank</small></div>
+        <?= icon('chevron-right', 'icon icon-xs') ?>
+      </a>
     </div>
   </div>
 </section>
@@ -191,12 +219,12 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
 </section>
 
 <section class="section anim-up delay-3">
-  <a class="promo-card royale-ticket" href="/Game/user/wallet.php?action=deposit">
-    <span class="promo-icon"><?= icon('ticket', 'icon', 20) ?></span>
+  <a class="promo-card royale-ticket" href="/Game/user/wallet.php?action=withdraw">
+    <span class="promo-icon"><?= icon('wallet', 'icon', 20) ?></span>
     <div style="flex:1;">
-      <div class="promo-title">Daily chips</div>
-      <div class="promo-text">Claim your 10% deposit bonus</div>
-      <div class="promo-sub">Gold member perk · Today only</div>
+      <div class="promo-title">Cash out anytime</div>
+      <div class="promo-text">Winnings withdraw to UPI or bank</div>
+      <div class="promo-sub">Requests reviewed within 24 hours</div>
     </div>
     <?= icon('chevron-right', 'icon', 18) ?>
   </a>
@@ -366,7 +394,12 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    loadBalance();
+    loadBalance().then(function (data) {
+      if (data && data.success && Number(data.balance) <= 0) {
+        const box = document.getElementById('home-onboarding');
+        if (box) box.hidden = false;
+      }
+    });
     loadHomeRound();
     loadHomeCoinRound();
     loadHomeCoinResults();

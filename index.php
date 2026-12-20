@@ -1,6 +1,18 @@
 <?php
 // index.php — Player landing splash. Opens the Royale lobby after 5 seconds.
 require_once __DIR__ . '/config/session.php';
+
+// Returning players skip the splash entirely.
+$role = $_SESSION['user_role'] ?? '';
+if (!empty($_SESSION['user_id']) && $role === 'user') {
+    header('Location: ' . BASE . '/user/home.php');
+    exit;
+}
+if (!empty($_SESSION['user_id']) && $role === 'admin') {
+    header('Location: ' . BASE . '/admin/dashboard.php');
+    exit;
+}
+
 $redirect = BASE . '/user/login.php';
 $logo = BASE . '/assets/img/logo-royale.svg?v=2';
 ?>
@@ -399,6 +411,10 @@ $logo = BASE . '/assets/img/logo-royale.svg?v=2';
       Enter the lobby
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
     </a>
+
+    <div class="foot" style="margin-top:10px;">
+      New here? <a href="<?= BASE ?>/user/register.php" style="color:#d8b76a;font-weight:700;">Create your account</a>
+    </div>
 
     <div class="foot"><b>18+</b> · Play responsibly · High stakes · 24/7 tables</div>
   </main>

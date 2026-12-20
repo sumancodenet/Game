@@ -18,7 +18,7 @@ require_once __DIR__ . '/includes/head.php';
     <span class="hero-label">Available balance</span>
     <span class="hero-badge"><span class="live-dot"></span> Active</span>
   </div>
-  <div class="hero-amount"><span class="currency">₹</span><span class="balance-val-full">0.00</span></div>
+  <div class="hero-amount"><span class="currency">₹</span><span class="balance-val-full"><?= e(number_format($walletBalance, 2, '.', '')) ?></span></div>
   <div class="hero-actions">
     <button class="btn btn-primary" type="button" id="open-deposit"><?= icon('plus', 'icon icon-sm') ?> Add money</button>
     <button class="btn btn-ghost" type="button" id="open-withdraw"><?= icon('arrow-up-right', 'icon icon-sm') ?> Withdraw</button>

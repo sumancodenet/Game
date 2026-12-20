@@ -39,9 +39,9 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
-<link rel="stylesheet" href="/Game/assets/css/user.css?v=42">
+<link rel="stylesheet" href="/Game/assets/css/user.css?v=44">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
-<script src="/Game/assets/js/core.js"></script>
+<script src="/Game/assets/js/core.js?v=3"></script>
 </head>
 <body class="auth-body">
 <div class="bg-aura" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -103,8 +103,25 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
       <button class="btn btn-primary btn-block auth-submit" type="submit" id="login-submit">
         <?= icon('crown', 'icon icon-sm') ?> Enter the club
       </button>
-      <p class="auth-footer" style="margin-top:4px;">New here? <a href="/Game/user/register.php" style="color:var(--brand-3);font-weight:700;">Open a Royale account</a></p>
+      <a class="btn btn-ghost btn-block auth-submit" href="/Game/user/register.php" style="margin-top:0;">
+        <?= icon('sparkles', 'icon icon-sm') ?> New here? Create an account
+      </a>
     </form>
+
+    <div class="auth-steps" aria-label="How it works">
+      <div class="auth-step">
+        <span class="auth-step-num">1</span>
+        <div class="auth-step-copy"><strong>Add money</strong><span>Top up your wallet via UPI</span></div>
+      </div>
+      <div class="auth-step">
+        <span class="auth-step-num">2</span>
+        <div class="auth-step-copy"><strong>Pick a table</strong><span>Color prediction, Coin Flip, Aviator, Chicken Road</span></div>
+      </div>
+      <div class="auth-step">
+        <span class="auth-step-num">3</span>
+        <div class="auth-step-copy"><strong>Cash out</strong><span>Winnings go straight to your wallet</span></div>
+      </div>
+    </div>
 
     <div class="auth-badges">
       <span class="auth-badge"><?= icon('shield-check', 'icon icon-xs') ?> SSL secured</span>

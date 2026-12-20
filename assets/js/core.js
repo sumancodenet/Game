@@ -292,6 +292,15 @@
     qs, qsa, onReady,
   };
 
+  // Escape closes any open modal or sheet (a safe, standard interaction).
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.modal.open, .sheet-backdrop.open').forEach(function (el) {
+      el.classList.remove('open');
+    });
+    unlockScroll();
+  });
+
   // Prevent mouse-wheel from changing number inputs unless the user types.
   document.addEventListener('wheel', function (event) {
     var target = event.target;

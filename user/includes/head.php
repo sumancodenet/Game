@@ -32,6 +32,16 @@ $activeNav = $activeNav ?? 'home';
 $username = (string)($_SESSION['username'] ?? 'Player');
 $initial = initial_of($username);
 $memberNo = str_pad((string)($_SESSION['user_id'] ?? 0), 5, '0', STR_PAD_LEFT);
+
+// Server-rendered balance so the shell never flashes ₹0.00 before JS loads.
+$walletBalance = 0.0;
+try {
+    $stmt = $pdo->prepare('SELECT balance FROM users WHERE id = ?');
+    $stmt->execute([(int)($_SESSION['user_id'] ?? 0)]);
+    $walletBalance = (float)$stmt->fetchColumn();
+} catch (Throwable $e) {
+    $walletBalance = 0.0;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -46,9 +56,9 @@ $memberNo = str_pad((string)($_SESSION['user_id'] ?? 0), 5, '0', STR_PAD_LEFT);
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
-<link rel="stylesheet" href="/Game/assets/css/user.css?v=43">
+<link rel="stylesheet" href="/Game/assets/css/user.css?v=44">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
-<script src="/Game/assets/js/core.js?v=2"></script>
+<script src="/Game/assets/js/core.js?v=3"></script>
 <script src="/Game/assets/js/app.js"></script>
 </head>
 <body class="app-body" data-nav="<?= e($activeNav) ?>">
@@ -63,7 +73,7 @@ $memberNo = str_pad((string)($_SESSION['user_id'] ?? 0), 5, '0', STR_PAD_LEFT);
     <div class="header-actions">
       <a class="balance-pill" href="/Game/user/wallet.php" title="Wallet balance">
         <span class="coin">₹</span>
-        <span class="balance-val">0.00</span>
+        <span class="balance-val"><?= e(number_format($walletBalance, 2, '.', '')) ?></span>
       </a>
       <button class="avatar-btn" id="profile-trigger" type="button" aria-label="Account menu">
         <span class="avatar"><?= e($initial) ?></span>
