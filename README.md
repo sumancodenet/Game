@@ -29,8 +29,20 @@ Edit `config/db.php` if your DB credentials differ from defaults.
 - Admin site: `http://localhost/Game/admin/login.php`
 - Default admin: `admin` / `admin123`
 
+### Deploying live
+Upload the whole project **including `.env`** (FTP clients hide dotfiles by default — enable "show hidden files"). On the server:
+1. `.env` me `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` set karo (ya host ke environment variables use karo).
+2. `install.php` ek baar kholo (already-installed DB ho to admin login ke baad), phir usse delete kar do.
+3. `admin/payment-methods.php` se apna UPI ID / QR add karo.
+4. Wahi database par multiple copies mat chalana.
+
 ## Environment Variables
-Edit `config/db.php` for database connection. Game settings are managed via the Admin → Settings page:
+Database connection is configured through environment variables, optionally via a `.env` file in the project root (copy `.env.example` to `.env`):
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` — remote database (local XAMPP needs none)
+- `EASYPAY_SECRET_KEY` — payment webhook signing secret
+- `APP_DEBUG` — set to `1` only for local debugging
+
+Game settings are managed via the Admin → Settings page:
 - Round duration, Min/Max bet, Profit Mode, Min Profit
 
 ## Game Win Logic

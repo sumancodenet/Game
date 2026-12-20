@@ -1,8 +1,11 @@
 <?php
 // config/db.php — PHP MySQL connection (PDO)
 // Local XAMPP is tried first. A remote database can be configured through
-// environment variables (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD).
+// environment variables (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD),
+// either in a .env file (see config/env.php) or the real environment.
 // No credentials are stored in this file.
+
+require_once __DIR__ . '/env.php';
 
 $env = static function (string $key, string $default = ''): string {
     $value = $_ENV[$key] ?? getenv($key);
