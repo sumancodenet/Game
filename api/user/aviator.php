@@ -59,15 +59,15 @@ if (!function_exists('aviator_round_stats')) {
 if (!function_exists('aviator_live_bets')) {
     function aviator_live_bets(PDO $pdo, int $roundId, int $userId = 0): array
     {
-        if ($roundId <= 0 || $userId <= 0) {
+        if ($roundId <= 0) {
             return [];
         }
         $stmt = $pdo->prepare(
             'SELECT b.id, b.amount, b.payout, b.status, b.created_at, u.username
              FROM bets b JOIN users u ON u.id = b.user_id
-             WHERE b.round_id = ? AND b.user_id = ? ORDER BY b.id DESC LIMIT 40'
+             WHERE b.round_id = ? ORDER BY b.id DESC LIMIT 40'
         );
-        $stmt->execute([$roundId, $userId]);
+        $stmt->execute([$roundId]);
         $bets = $stmt->fetchAll();
 
         foreach ($bets as &$bet) {
@@ -232,6 +232,13 @@ if ($method === 'POST') {
             }
             if (strtotime((string)$round['betting_ends_at']) <= time()) {
                 throw new RuntimeException('Betting is closed — the plane is taking off');
+            }
+
+            // Only the newest round accepts bets; orphaned old rounds never settle.
+            $stmt = $pdo->prepare('SELECT MAX(id) FROM game_rounds WHERE game_type = ?');
+            $stmt->execute([$gameType]);
+            if ((int)$stmt->fetchColumn() !== $roundId) {
+                throw new RuntimeException('This round has ended. Join the new round.');
             }
 
             $stmt = $pdo->prepare('SELECT 1 FROM bets WHERE round_id = ? AND user_id = ? LIMIT 1');

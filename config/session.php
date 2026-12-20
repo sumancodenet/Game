@@ -1,6 +1,17 @@
 <?php
 // config/session.php — Secure PHP session bootstrap + CSRF token
 
+// One clock for the whole app: PHP and MySQL (see config/db.php) both use IST.
+date_default_timezone_set('Asia/Kolkata');
+
+// Baseline security headers for every page and API response.
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header("Content-Security-Policy: frame-ancestors 'none'");
+}
+
 if (session_status() === PHP_SESSION_NONE) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

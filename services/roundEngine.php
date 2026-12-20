@@ -185,6 +185,14 @@ if (!function_exists('tick')) {
             $stmt->execute([$gameType]);
             $round = $stmt->fetch();
 
+            // Another request holds the lock and is already advancing the
+            // lifecycle. Serve the latest known round without touching state;
+            // creating rounds here would produce orphan rounds that never
+            // settle (and bets stuck on them forever).
+            if (!$hasLock) {
+                return $round ?: null;
+            }
+
             if (!$round) {
                 return createRound($pdo, $gameType);
             }

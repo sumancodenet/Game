@@ -89,15 +89,13 @@ if (!function_exists('coinflip_stats')) {
 if (!function_exists('coinflip_live_bets')) {
     function coinflip_live_bets(PDO $pdo, int $roundId, int $userId = 0): array
     {
-        if ($roundId <= 0 || $userId <= 0) {
+        if ($roundId <= 0) {
             return [];
         }
-        $stmt = $pdo->prepare(
-            'SELECT b.id, b.selection AS side, b.amount, b.created_at, u.username
+        $stmt = $pdo->prepare('SELECT b.id, b.selection AS side, b.amount, b.created_at, u.username
              FROM bets b JOIN users u ON u.id = b.user_id
-             WHERE b.round_id = ? AND b.user_id = ? ORDER BY b.id DESC LIMIT 40'
-        );
-        $stmt->execute([$roundId, $userId]);
+             WHERE b.round_id = ? ORDER BY b.id DESC LIMIT 40');
+        $stmt->execute([$roundId]);
         $bets = $stmt->fetchAll();
         foreach ($bets as &$bet) {
             $bet['id'] = (int)$bet['id'];
@@ -126,6 +124,12 @@ if ($method === 'GET') {
 
         $roundOut = coinflip_round_out($current, $pdo);
         $stats = coinflip_stats($pdo, (int)$current['id'], $userId);
+        // Hide heads/tails totals while betting is open: the outcome is chosen
+        // from them, so showing them lets the last bettor snipe the winning side.
+        if ((string)$current['status'] === 'betting') {
+            $stats['heads_total'] = 0.0;
+            $stats['tails_total'] = 0.0;
+        }
 
         $lastResult = null;
         $stmt = $pdo->prepare('SELECT id, round_no, result, ended_at FROM game_rounds WHERE game_type = ? AND status = "result" ORDER BY id DESC LIMIT 1');
@@ -250,6 +254,13 @@ if ($method === 'POST') {
         }
         if (strtotime((string)$round['betting_ends_at']) <= time()) {
             throw new RuntimeException('Betting is closed for this round');
+        }
+
+        // Only the newest round accepts bets; orphaned old rounds never settle.
+        $stmt = $pdo->prepare('SELECT MAX(id) FROM game_rounds WHERE game_type = ?');
+        $stmt->execute([$gameType]);
+        if ((int)$stmt->fetchColumn() !== $roundId) {
+            throw new RuntimeException('This round has ended. Join the new round.');
         }
 
         // The board suspends once the round is full: either the player cap or the

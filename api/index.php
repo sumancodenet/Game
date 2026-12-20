@@ -9,11 +9,17 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
-// CORS: allow the app origin (same-origin requests ignore these, but cross-origin
-// deployments with www/non-www or a local dev host no longer fail).
+// CORS: only reflect the Origin when it belongs to this same host. Reflecting
+// arbitrary origins together with credentialed cookies would let any site read
+// authenticated API responses.
 $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
-header('Access-Control-Allow-Origin: ' . ($origin !== '' ? $origin : '*'));
-header('Access-Control-Allow-Credentials: true');
+$selfHost = preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? ''));
+$originHost = $origin !== '' ? (string)parse_url($origin, PHP_URL_HOST) : '';
+if ($origin !== '' && $originHost !== '' && $selfHost !== '' && strcasecmp($originHost, $selfHost) === 0) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+    header('Access-Control-Allow-Credentials: true');
+    header('Vary: Origin');
+}
 header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, Authorization');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 
@@ -51,12 +57,11 @@ if ($route === 'health') {
     exit;
 }
 
-// CSRF protection for state-changing same-origin requests.
-# Admin section: full CSRF check. User auth routes: exempt (login/register).
-$isAdminSection = $section === 'admin';
-$userAuthRoute = $section === 'user' && $resource === 'auth';
+// CSRF protection for every state-changing request, including the admin
+// section. Only the payment webhook is exempt (it is signed, not cookie based).
+$isWebhook = $section === 'webhook';
 
-if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && !$isAdminSection && !$userAuthRoute) {
+if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && !$isWebhook) {
     $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (empty($_SESSION['csrf_token']) || !hash_equals((string)$_SESSION['csrf_token'], (string)$token)) {
         http_response_code(403);
@@ -113,10 +118,13 @@ try {
         http_response_code(500);
         header('Content-Type: application/json; charset=utf-8');
     }
-    error_log('[api] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-    echo json_encode([
+    $response = [
         'success' => false,
         'message' => 'Something went wrong. Please try again.',
-        'debug' => $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine(),
-    ]);
+    ];
+    // Internal details only when explicitly enabled for local debugging.
+    if (($_ENV['APP_DEBUG'] ?? getenv('APP_DEBUG')) === '1') {
+        $response['debug'] = $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+    echo json_encode($response);
 }

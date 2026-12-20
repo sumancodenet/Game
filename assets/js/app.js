@@ -11,7 +11,8 @@
         el.textContent = WX.fmtInr(data.balance).replace('₹', '');
       });
       document.querySelectorAll('.balance-val-full').forEach(function (el) {
-        el.textContent = WX.fmtInr(data.balance);
+        // The hero amount renders its own ₹ symbol, so keep this value bare.
+        el.textContent = WX.fmtInr(data.balance).replace('₹', '');
       });
     }
     return data;

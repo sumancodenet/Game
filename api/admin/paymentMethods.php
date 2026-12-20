@@ -20,13 +20,25 @@ if ($action === 'add') {
     }
     $qrPath = null;
     if (!empty($_FILES['qr_image']['tmp_name'])) {
+        $file = $_FILES['qr_image'];
+        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            json_out(['success' => false, 'message' => 'QR upload failed'], 422);
+        }
+        if ((int)($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            json_out(['success' => false, 'message' => 'QR image must be 2 MB or smaller'], 422);
+        }
+        $info = @getimagesize($file['tmp_name']);
+        $allowed = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+        if (!$info || !isset($allowed[$info[2]])) {
+            json_out(['success' => false, 'message' => 'Only JPG, PNG or WEBP images are allowed'], 422);
+        }
+        $ext = $allowed[$info[2]];
         $dir = __DIR__ . '/../../uploads/payment_methods';
-        if (!is_dir($dir)) mkdir($dir, 0777, true);
-        $ext = pathinfo($_FILES['qr_image']['name'], PATHINFO_EXTENSION);
-        $fname = 'qr_' . time() . '_' . mt_rand(1000,9999) . '.' . ($ext ?: 'png');
+        if (!is_dir($dir)) mkdir($dir, 0755, true);
+        $fname = 'qr_' . bin2hex(random_bytes(8)) . '.' . $ext;
         $dest = $dir . '/' . $fname;
-        if (move_uploaded_file($_FILES['qr_image']['tmp_name'], $dest)) {
-            $qrPath = '/Game/uploads/payment_methods/' . $fname;
+        if (move_uploaded_file($file['tmp_name'], $dest)) {
+            $qrPath = BASE . '/uploads/payment_methods/' . $fname;
         }
     }
     $stmt = $pdo->prepare('INSERT INTO payment_methods (label, upi_id, qr_image, is_active) VALUES (?,?,?,1)');

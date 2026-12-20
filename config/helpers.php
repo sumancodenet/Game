@@ -55,9 +55,14 @@ if (!function_exists('setting')) {
 if (!function_exists('client_ip')) {
     function client_ip(): string
     {
-        $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '';
-        if (strpos($ip, ',') !== false) {
-            $ip = trim(explode(',', $ip)[0]);
+        $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        // Only trust X-Forwarded-For when the direct peer is a local proxy
+        // (loopback/private range). Otherwise clients can spoof the header.
+        $isPrivate = $remote === '127.0.0.1' || $remote === '::1'
+            || preg_match('/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/', $remote);
+        $ip = $remote;
+        if ($isPrivate && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            $ip = trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
         }
         return substr((string)$ip, 0, 64);
     }

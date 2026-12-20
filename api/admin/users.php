@@ -100,6 +100,9 @@ if ($method === 'PUT' || $method === 'POST') {
     if ($targetId === $adminId) {
         json_out(['success' => false, 'message' => 'You cannot modify your own admin account here'], 422);
     }
+    if ((string)($target['role'] ?? '') === 'admin') {
+        json_out(['success' => false, 'message' => 'Admin accounts cannot be modified from the player directory'], 422);
+    }
 
     if ($action === 'balance') {
         $amount = round(abs((float)($input['amount'] ?? 0)), 2);

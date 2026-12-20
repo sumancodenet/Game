@@ -186,6 +186,11 @@ if ($method === 'POST') {
 
     if ($action === 'withdraw') {
         $userId = require_user();
+        $stmt = $pdo->prepare('SELECT status FROM users WHERE id = ?');
+        $stmt->execute([$userId]);
+        if ($stmt->fetchColumn() !== 'active') {
+            json_out(['success' => false, 'message' => 'Your account is not active. Contact support.'], 403);
+        }
         $amount = round((float)($input['amount'] ?? 0), 2);
         $details = trim((string)($input['details'] ?? ''));
         $method = strtolower(trim((string)($input['paymentMethod'] ?? 'upi')));
@@ -242,8 +247,8 @@ if ($method === 'POST') {
 json_out(['success' => false, 'message' => 'Method not allowed'], 405);
 
 /**
- * Verify an order and auto-confirm mock/UPI payments after a short grace period.
- * Runs under a row lock so concurrent polls cannot credit twice.
+ * Return the current status of a payment order. Deposits are only credited by
+ * a verified gateway webhook or an admin approval — never from here.
  */
 function wallet_check_order(PDO $pdo, int $userId, string $orderId): array
 {
@@ -267,21 +272,9 @@ function wallet_check_order(PDO $pdo, int $userId, string $orderId): array
         $status = (string)$order['status'];
         $amount = (float)$order['amount'];
 
-        if ($status === 'initiated') {
-            $updated = strtotime((string)($order['updated_at'] ?: $order['created_at']));
-            if ($updated !== false && (time() - $updated) >= 10) {
-                $stmt = $pdo->prepare('UPDATE payment_orders SET status = "success", raw_response = ?, updated_at = NOW() WHERE id = ? AND status = "initiated"');
-                $stmt->execute([json_encode(['auto_confirmed_at' => date('c'), 'gateway' => 'mock']), $order['id']]);
-                if ($stmt->rowCount() > 0) {
-                    credit($pdo, $userId, $amount, 'deposit', $orderId, 'Deposit via UPI', false);
-                    $status = 'success';
-                } else {
-                    $stmt = $pdo->prepare('SELECT status FROM payment_orders WHERE id = ?');
-                    $stmt->execute([$order['id']]);
-                    $status = (string)$stmt->fetchColumn();
-                }
-            }
-        }
+        // NOTE: an order is never auto-confirmed here. A deposit becomes
+        // "success" only through a verified gateway webhook or an explicit
+        // admin approval (see api/webhook.php and api/admin/payments.php).
 
         if ($startedHere) {
             $pdo->commit();

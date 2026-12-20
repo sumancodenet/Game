@@ -36,7 +36,14 @@ if ($method !== 'POST' || $section !== 'webhook' || $resource !== 'easypay') {
 
 $payload = is_array($input) ? $input : [];
 $secret = (string)($_ENV['EASYPAY_SECRET_KEY'] ?? getenv('EASYPAY_SECRET_KEY') ?: '');
-if ($secret !== '' && !webhook_verify($payload, $secret)) {
+if ($secret === '') {
+    // Without a shared secret the payload cannot be authenticated, so the
+    // webhook must not be trusted. Configure EASYPAY_SECRET_KEY to enable it.
+    http_response_code(503);
+    echo 'webhook not configured';
+    exit;
+}
+if (!webhook_verify($payload, $secret)) {
     http_response_code(401);
     echo 'bad signature';
     exit;
@@ -73,6 +80,16 @@ try {
     }
 
     if ($isSuccess) {
+        // Never credit more than the order actually asked for: the signed
+        // payload amount must match the stored order amount.
+        $payloadAmount = $payload['amount'] ?? null;
+        if (is_numeric($payloadAmount) && abs((float)$payloadAmount - (float)$order['amount']) > 0.01) {
+            $pdo->rollBack();
+            error_log('[easypay webhook] amount mismatch for ' . $orderId . ': payload=' . $payloadAmount . ' order=' . $order['amount']);
+            http_response_code(400);
+            echo 'amount mismatch';
+            exit;
+        }
         if ($order['status'] !== 'success') {
             $stmt = $pdo->prepare('UPDATE payment_orders SET status = "success", transaction_id = COALESCE(NULLIF(?, ""), transaction_id), raw_response = ?, updated_at = NOW() WHERE id = ?');
             $stmt->execute([$transactionId, json_encode($payload), $order['id']]);

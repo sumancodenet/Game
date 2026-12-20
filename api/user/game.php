@@ -140,8 +140,8 @@ if ($method === 'GET') {
         if ($userId <= 0) {
             json_out(['success' => true, 'bets' => []]);
         }
-        $stmt = $pdo->prepare('SELECT b.id, b.selection, b.amount, b.created_at, u.username FROM bets b JOIN users u ON u.id = b.user_id JOIN game_rounds r ON r.id = b.round_id WHERE r.game_type = ? AND r.status = "betting" AND b.user_id = ? ORDER BY b.id DESC LIMIT 40');
-        $stmt->execute([$gameType, $userId]);
+        $stmt = $pdo->prepare('SELECT b.id, b.selection, b.amount, b.created_at, u.username FROM bets b JOIN users u ON u.id = b.user_id JOIN game_rounds r ON r.id = b.round_id WHERE r.game_type = ? AND r.status = "betting" ORDER BY b.id DESC LIMIT 40');
+        $stmt->execute([$gameType]);
         $bets = $stmt->fetchAll();
         foreach ($bets as &$bet) {
             $bet['id'] = (int)$bet['id'];
@@ -263,10 +263,11 @@ if ($method === 'POST') {
             throw new RuntimeException('Betting is closed for this round');
         }
 
-        // Verify round is the latest by checking it exists and is in betting status.
-        # The earlier status + timing checks already protect against old rounds.
-        # This check is relaxed: just ensure the round_id matches the fetched round.
-        if ((int)$round['id'] !== $roundId) {
+        // Bets may only be placed on the newest round. Older rounds that are
+        // still marked "betting" (e.g. after a crashed worker) never settle.
+        $stmt = $pdo->prepare('SELECT MAX(id) FROM game_rounds WHERE game_type = ?');
+        $stmt->execute([$gameType]);
+        if ((int)$stmt->fetchColumn() !== $roundId) {
             throw new RuntimeException('This round has ended. Join the new round.');
         }
 

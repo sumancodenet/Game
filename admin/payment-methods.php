@@ -42,6 +42,7 @@ require_once __DIR__ . '/includes/head.php';
 
 <script>
 (function(){
+  function csrf(){ const m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
   async function load(){
     const data = await request('/admin/payment-methods');
     const tbody = document.getElementById('pm-tbody');
@@ -64,7 +65,7 @@ require_once __DIR__ . '/includes/head.php';
     e.preventDefault();
     const fd = new FormData(this);
     fd.append('action','add');
-    const res = await fetch('/Game/api/index.php?route=admin/payment-methods', {method:'POST', body:fd, credentials:'same-origin'});
+    const res = await fetch('/Game/api/index.php?route=admin/payment-methods', {method:'POST', body:fd, credentials:'same-origin', headers:{'X-CSRF-Token':csrf()}});
     const data = await res.json();
     if(data&&data.success){ showToast('Added','success'); this.reset(); load(); }
     else showToast((data&&data.message)||'Failed','error');
@@ -73,13 +74,13 @@ require_once __DIR__ . '/includes/head.php';
     const t=e.target.closest('[data-toggle]'); const d=e.target.closest('[data-del]');
     if(t){
       const fd=new FormData(); fd.append('action','toggle'); fd.append('id',t.getAttribute('data-toggle'));
-      await fetch('/Game/api/index.php?route=admin/payment-methods',{method:'POST',body:fd,credentials:'same-origin'});
+      await fetch('/Game/api/index.php?route=admin/payment-methods',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf()}});
       load();
     }
     if(d){
       if(!(await confirmDialog('Delete this method?'))) return;
       const fd=new FormData(); fd.append('action','delete'); fd.append('id',d.getAttribute('data-del'));
-      await fetch('/Game/api/index.php?route=admin/payment-methods',{method:'POST',body:fd,credentials:'same-origin'});
+      await fetch('/Game/api/index.php?route=admin/payment-methods',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf()}});
       load();
     }
   });

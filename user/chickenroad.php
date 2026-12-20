@@ -50,7 +50,7 @@ require_once __DIR__ . '/includes/head.php';
       <label class="label" for="cr-amount">Stake amount</label>
       <div class="amount-field">
         <span class="amount-currency">₹</span>
-        <input class="input" id="cr-amount" type="number" inputmode="decimal" value="100" min="1" step="1">
+        <input class="input" id="cr-amount" type="number" inputmode="decimal" value="100" min="10" step="1">
         <button class="amount-max" type="button" id="cr-max">MAX</button>
       </div>
       <div class="amount-chips">

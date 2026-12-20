@@ -41,8 +41,7 @@ if (!function_exists('chickenroadEnsureSchema')) {
                 payout DECIMAL(12,2) NOT NULL DEFAULT 0.00,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 ended_at TIMESTAMP NULL,
-                INDEX idx_cr_user_status (user_id, status),
-                CONSTRAINT fk_cr_user FOREIGN KEY (user_id) REFERENCES users(id)
+                INDEX idx_cr_user_status (user_id, status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
         );
         $done = true;
@@ -223,16 +222,18 @@ if (!function_exists('chickenroadStart')) {
         }
 
         try {
+            // Lock the player row first so two concurrent "start" requests
+            // cannot both pass the active-game check below.
+            $stmt = $pdo->prepare('SELECT status FROM users WHERE id = ? FOR UPDATE');
+            $stmt->execute([$userId]);
+            if ($stmt->fetchColumn() !== 'active') {
+                throw new RuntimeException('Your account is not active. Contact support.');
+            }
+
             $stmt = $pdo->prepare('SELECT id FROM chickenroad_games WHERE user_id = ? AND status = "active" FOR UPDATE');
             $stmt->execute([$userId]);
             if ($stmt->fetchColumn()) {
                 throw new RuntimeException('Finish your current Chicken Road game first');
-            }
-
-            $stmt = $pdo->prepare('SELECT status FROM users WHERE id = ?');
-            $stmt->execute([$userId]);
-            if ($stmt->fetchColumn() !== 'active') {
-                throw new RuntimeException('Your account is not active. Contact support.');
             }
 
             $wallet = debit($pdo, $userId, $amount, 'bet', 'chickenroad', 'Chicken Road stake', false);

@@ -1,7 +1,16 @@
 <?php
-$pdo = new PDO("mysql:host=sql300.infinityfree.com;dbname=if0_43557950_gamming_db","if0_43557950","IuvzB7kCNmaXZ");
-$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
-$tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+// check_db.php — CLI-only database diagnostic. Uses config/db.php for the
+// connection; never hardcode credentials here.
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    echo 'This diagnostic script can only be run from the command line.';
+    exit;
+}
+
+require __DIR__ . '/config/db.php';
+
+$tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
 echo "Tables: " . implode(", ", $tables) . "\n";
 foreach ($tables as $table) {
     echo "Table: " . $table . "\n";
@@ -10,4 +19,3 @@ foreach ($tables as $table) {
         echo "  " . $col["Field"] . " (" . $col["Type"] . ")\n";
     }
 }
-?>

@@ -37,7 +37,8 @@ function multiplier($selection) {
     if ($selection === 'red' || $selection === 'green') return 2;
     if ($selection === 'big' || $selection === 'small') return 2;
     if (preg_match('/^\d$/', $selection)) {
-        if ($selection === '0' || $selection === '5') return 20;
+        // Every number has the same 1/10 chance, so it must pay the same.
+        // (0 and 5 used to pay 20x, which made them +EV for the player.)
         return 9;
     }
     return 0;
@@ -72,7 +73,13 @@ function profitResult($bets, $minProfit = 1, $topProbability = 0.7) {
         }
     }
     if (count($profitable) === 0) {
-        return generateResult();
+        // No result keeps the house in profit. Take the least-bad option
+        // instead of a fair random draw: a random fallback lets players force
+        // an unbiased outcome by covering every number, which is exploitable.
+        usort($candidates, function($a, $b) {
+            return $b['profit'] <=> $a['profit'];
+        });
+        return $candidates[0]['result'];
     }
     usort($profitable, function($a, $b) {
         return $b['profit'] <=> $a['profit'];

@@ -211,9 +211,6 @@ require_once __DIR__ . '/includes/head.php';
       min_withdraw: 100, max_withdraw: 50000,
       upi_id: 'luckyX@upi', merchant: 'LuckyX Gaming',
     },
-    orderId: null,
-    pollTimer: null,
-    polling: false,
     selectedUpi: null,
     paymentMethods: [],
   };
@@ -375,36 +372,6 @@ require_once __DIR__ . '/includes/head.php';
     }
   }
 
-  function generateQr(seed) {
-    const wrap = byId('pay-qr');
-    let hash = 0;
-    const text = String(seed || 'luckyX');
-    for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-    let cells = '';
-    for (let y = 0; y < 7; y++) {
-      for (let x = 0; x < 7; x++) {
-        const corner = (x < 2 && y < 2) || (x > 4 && y < 2) || (x < 2 && y > 4);
-        hash = (hash * 1103515245 + 12345) >>> 0;
-        const filled = corner || ((hash >> 16) & 1) === 1;
-        cells += '<i class="' + (filled ? '' : 'blank') + '"></i>';
-      }
-    }
-    wrap.innerHTML = cells;
-  }
-
-  function showPayPanel(data) {
-    wallet.orderId = data.orderId;
-    setText('pay-amount', fmtInr(data.amount));
-    setText('pay-order-id', data.orderId);
-    setText('pay-upi-id', (data.payment && data.payment.upi_id) || wallet.limits.upi_id);
-    generateQr(data.orderId);
-    byId('deposit-form-panel').classList.add('hidden');
-    byId('deposit-pay-panel').classList.remove('hidden');
-    const status = byId('pay-status');
-    status.innerHTML = '<div class="empty-text">Complete the payment, then tap “I have paid”.</div>';
-    status.classList.remove('hidden');
-  }
-
   async function loadDepositRequests() {
     const data = await request('/user/deposit-request');
     const list = byId('deposit-requests-list');
@@ -479,63 +446,6 @@ require_once __DIR__ . '/includes/head.php';
     }
   }
 
-  function stopPolling() {
-    if (wallet.pollTimer) {
-      clearInterval(wallet.pollTimer);
-      wallet.pollTimer = null;
-    }
-    wallet.polling = false;
-  }
-
-  async function checkOrder() {
-    if (!wallet.orderId || wallet.polling) return;
-    wallet.polling = true;
-    const data = await api('/user/wallet', { action: 'order-status', orderId: wallet.orderId });
-    wallet.polling = false;
-    if (!data || !data.success) return;
-    const status = byId('pay-status');
-    if (data.status === 'success') {
-      stopPolling();
-      status.innerHTML = '<div class="empty-icon" style="width:42px;height:42px;background:var(--green-soft);color:var(--green);border-color:rgba(34,229,140,.25);">'
-        + '<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>'
-        + '<div class="empty-title text-green">Payment received</div>'
-        + '<div class="empty-text">' + fmtInr(data.amount) + ' has been added to your wallet.</div>';
-      showToast('Deposit successful. Wallet credited.', 'success');
-      loadWallet();
-      setTimeout(function () { closeSheet('deposit-sheet'); }, 1600);
-    } else if (data.status === 'failed') {
-      stopPolling();
-      status.innerHTML = '<div class="empty-title text-red">Payment failed</div><div class="empty-text">No money was deducted. Please try again.</div>';
-    } else {
-      status.innerHTML = '<div class="empty-title">Awaiting confirmation</div>'
-        + '<div class="empty-text"><span class="live-dot" style="display:inline-block;margin-right:5px;"></span>'
-        + (data.status === 'initiated' ? 'Verifying your payment with the gateway…' : 'Waiting for payment…')
-        + '</div>';
-    }
-  }
-
-  async function verifyPayment() {
-    if (!wallet.orderId) return;
-    const btn = byId('pay-verify');
-    setLoading(btn, true);
-    const data = await api('/user/wallet', {
-      action: 'verify-payment',
-      orderId: wallet.orderId,
-      utrNumber: byId('pay-utr').value.trim(),
-    });
-    setLoading(btn, false);
-    if (!data || !data.success) {
-      showToast((data && data.message) || 'Could not verify payment', 'error');
-      return;
-    }
-    showToast('Payment submitted. Confirming…', 'info');
-    byId('pay-status').innerHTML = '<div class="empty-title">Awaiting confirmation</div>'
-      + '<div class="empty-text"><span class="live-dot" style="display:inline-block;margin-right:5px;"></span>Verifying your payment with the gateway…</div>';
-    stopPolling();
-    wallet.pollTimer = setInterval(checkOrder, 2000);
-    checkOrder();
-  }
-
   async function submitWithdraw() {
     const amount = parseFloat(byId('withdraw-amount').value) || 0;
     const method = byId('withdraw-method').value;
@@ -591,15 +501,6 @@ require_once __DIR__ . '/includes/head.php';
     byId('dep-back').addEventListener('click', function () {
       byId('dep-step-pay').classList.add('hidden');
       byId('dep-step-amount').classList.remove('hidden');
-    });
-    var payCopyOrder = byId('pay-copy-order');
-    if (payCopyOrder) payCopyOrder.addEventListener('click', function () {
-      if (!wallet.orderId) return;
-      copyText(wallet.orderId).then(function () { showToast('Order ID copied', 'info'); });
-    });
-    var depositMax = byId('deposit-max');
-    if (depositMax) depositMax.addEventListener('click', function () {
-      byId('deposit-amount').value = wallet.limits.max_deposit;
     });
     byId('withdraw-max').addEventListener('click', function () {
       byId('withdraw-amount').value = Math.min(wallet.balance, wallet.limits.max_withdraw);

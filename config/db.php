@@ -1,6 +1,13 @@
 <?php
-// config/db.php — PHP MySQL connection (replaces Node.js mysql2 pool)
-// Tries the configured (live server) database first, then local XAMPP as a fallback.
+// config/db.php — PHP MySQL connection (PDO)
+// Local XAMPP is tried first. A remote database can be configured through
+// environment variables (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD).
+// No credentials are stored in this file.
+
+$env = static function (string $key, string $default = ''): string {
+    $value = $_ENV[$key] ?? getenv($key);
+    return ($value === false || $value === null || $value === '') ? $default : (string)$value;
+};
 
 $configs = [
     [
@@ -10,14 +17,18 @@ $configs = [
         'user' => 'root',
         'pass' => '',
     ],
-    [
-        'host' => $_ENV['DB_HOST'] ?? 'sql300.infinityfree.com',
-        'port' => $_ENV['DB_PORT'] ?? '3306',
-        'dbname' => $_ENV['DB_NAME'] ?? 'if0_43557950_gamming_db',
-        'user' => $_ENV['DB_USER'] ?? 'if0_43557950',
-        'pass' => $_ENV['DB_PASSWORD'] ?? 'IuvzB7kCNmaXZ',
-    ],
 ];
+
+$remoteHost = $env('DB_HOST');
+if ($remoteHost !== '' && $remoteHost !== 'localhost') {
+    $configs[] = [
+        'host' => $remoteHost,
+        'port' => $env('DB_PORT', '3306'),
+        'dbname' => $env('DB_NAME', 'gaming_db'),
+        'user' => $env('DB_USER'),
+        'pass' => $env('DB_PASSWORD'),
+    ];
+}
 
 $pdo = null;
 $lastError = '';
@@ -33,6 +44,14 @@ foreach ($configs as $cfg) {
                 PDO::ATTR_EMULATE_PREPARES => false,
             ]
         );
+        // Keep MySQL and PHP on the same clock (PHP uses Asia/Kolkata).
+        // Some shared hosts restrict time_zone, so never fail the connection
+        // because of it.
+        try {
+            $pdo->exec("SET time_zone = '+05:30'");
+        } catch (Throwable $e) {
+            // ignore: fall back to the server's default timezone
+        }
         break;
     } catch (PDOException $e) {
         $lastError = $e->getMessage();
@@ -40,8 +59,9 @@ foreach ($configs as $cfg) {
 }
 
 if (!$pdo) {
+    error_log('[db] connection failed: ' . $lastError);
     http_response_code(500);
     header('Content-Type: application/json');
-    echo json_encode(['success' => false, 'message' => 'Database connection failed: ' . $lastError]);
+    echo json_encode(['success' => false, 'message' => 'Database connection failed.']);
     exit;
 }

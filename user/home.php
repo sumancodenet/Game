@@ -353,7 +353,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
       return;
     }
     const items = data.leaderboard.slice(0, 8).map(function (row) {
-      return '<span class="ticker-item">' + iconInline('trophy') + '<strong>' + esc(row.username) + '</strong> won <span class="amount">' + fmtInr(row.payout) + '</span></span>';
+      return '<span class="ticker-item">' + iconInline('trophy') + '<strong>' + esc(row.username) + '</strong> won <span class="amount">' + fmtNumber(row.wins) + ' rounds</span></span>';
     }).join('');
     track.innerHTML = items + items;
   }

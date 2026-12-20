@@ -36,7 +36,7 @@ require_once __DIR__ . '/includes/head.php';
     <div class="features-grid mt-16">
       <div class="feature-item"><span class="f-icon"><?= icon('gamepad', 'icon icon-xs') ?></span><div><div class="f-title">Quick Tables</div><div class="f-sub">Color prediction, coin flip, aviator</div></div></div>
       <div class="feature-item"><span class="f-icon"><?= icon('wallet', 'icon icon-xs') ?></span><div><div class="f-title">Instant Cashout</div><div class="f-sub">Wallet, history aur leaderboard</div></div></div>
-      <div class="feature-item"><span class="f-icon"><?= icon('shield-check', 'icon icon-xs') ?></span><div><div class="f-title">Secure Login</div><div class="f-sub">Encrypted session aur 2FA ready</div></div></div>
+      <div class="feature-item"><span class="f-icon"><?= icon('shield-check', 'icon icon-xs') ?></span><div><div class="f-title">Secure Login</div><div class="f-sub">Encrypted session aur wallet protection</div></div></div>
       <div class="feature-item"><span class="f-icon"><?= icon('clock', 'icon icon-xs') ?></span><div><div class="f-title">24/7 Support</div><div class="f-sub">Concierge se help lein kabhi bhi</div></div></div>
     </div>
 

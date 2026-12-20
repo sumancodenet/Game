@@ -1,5 +1,6 @@
 # .htaccess — URL rewriting & security (Apache)
 RewriteEngine On
+Options -Indexes
 
 # Block direct access to sensitive directories
 RewriteRule ^(config|services|games|sql)/ - [F,L]

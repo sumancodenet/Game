@@ -40,17 +40,44 @@ if ($action === 'create') {
     $methodId = (int)($_POST['method_id'] ?? $input['method_id'] ?? 0);
     $utr = trim((string)($_POST['utr_number'] ?? $input['utr_number'] ?? ''));
     if ($amount <= 0) json_out(['success' => false, 'message' => 'Invalid amount'], 422);
-    if ($utr === '') json_out(['success' => false, 'message' => 'UTR number required'], 422);
+
+    $minDeposit = (float)setting($pdo, 'min_deposit', 100);
+    $maxDeposit = (float)setting($pdo, 'max_deposit', 100000);
+    if ($amount < $minDeposit || $amount > $maxDeposit) {
+        json_out(['success' => false, 'message' => 'Deposit must be between ' . number_format($minDeposit, 0) . ' and ' . number_format($maxDeposit, 0)], 422);
+    }
+
+    $stmt = $pdo->prepare('SELECT status FROM users WHERE id = ?');
+    $stmt->execute([$userId]);
+    if ($stmt->fetchColumn() !== 'active') {
+        json_out(['success' => false, 'message' => 'Your account is not active'], 403);
+    }
+
+    if ($utr === '' || !preg_match('/^[A-Za-z0-9]{6,30}$/', $utr)) {
+        json_out(['success' => false, 'message' => 'Enter a valid UTR / reference number'], 422);
+    }
 
     $screenshotPath = null;
     if (!empty($_FILES['screenshot']['tmp_name'])) {
+        $file = $_FILES['screenshot'];
+        if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            json_out(['success' => false, 'message' => 'Screenshot upload failed'], 422);
+        }
+        if ((int)($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            json_out(['success' => false, 'message' => 'Screenshot must be 2 MB or smaller'], 422);
+        }
+        $info = @getimagesize($file['tmp_name']);
+        $allowed = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+        if (!$info || !isset($allowed[$info[2]])) {
+            json_out(['success' => false, 'message' => 'Only JPG, PNG or WEBP images are allowed'], 422);
+        }
+        $ext = $allowed[$info[2]];
         $dir = __DIR__ . '/../../uploads/deposits';
-        if (!is_dir($dir)) mkdir($dir, 0777, true);
-        $ext = pathinfo($_FILES['screenshot']['name'], PATHINFO_EXTENSION);
-        $fname = 'dep_' . $userId . '_' . time() . '_' . mt_rand(1000,9999) . '.' . ($ext ?: 'jpg');
+        if (!is_dir($dir)) mkdir($dir, 0755, true);
+        $fname = 'dep_' . $userId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
         $dest = $dir . '/' . $fname;
-        if (move_uploaded_file($_FILES['screenshot']['tmp_name'], $dest)) {
-            $screenshotPath = '/Game/uploads/deposits/' . $fname;
+        if (move_uploaded_file($file['tmp_name'], $dest)) {
+            $screenshotPath = BASE . '/uploads/deposits/' . $fname;
         }
     }
 

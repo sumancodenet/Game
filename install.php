@@ -8,6 +8,24 @@
  */
 header('Content-Type: text/html; charset=utf-8');
 require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/session.php';
+
+// Re-running the installer after the platform already has accounts could
+// overwrite live data. Allow it only for a signed-in admin (setup recovery).
+$alreadyInstalled = false;
+try {
+    $alreadyInstalled = (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0;
+} catch (Throwable $e) {
+    $alreadyInstalled = false;
+}
+$isAdmin = !empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'admin';
+if ($alreadyInstalled && !$isAdmin) {
+    echo '<!DOCTYPE html><html><body style="font-family:system-ui;background:#06080f;color:#f2f5ff;padding:32px;">'
+        . '<h1>Already installed</h1><p>The database already contains accounts. '
+        . 'Delete <code>install.php</code> from the server. '
+        . 'A signed-in administrator can still re-run it if needed.</p></body></html>';
+    exit;
+}
 
 function split_sql(string $sql): array
 {

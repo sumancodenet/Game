@@ -126,7 +126,7 @@ A real-money color prediction game (Red / Green / Violet, Big / Small, numbers 0
 | `violet` | Color is violet | 4.5x |
 | `big` | Number ≥ 5 | 2x |
 | `small` | Number < 5 | 2x |
-| `0`–`9` | Exact number | 20x for 0 or 5, 9x for others |
+| `0`–`9` | Exact number | 9x (0 and 5 are violet and pay the same as any number) |
 
 ### 3.2 Result Generation (`backend/games/colorPrediction.js`)
 

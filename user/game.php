@@ -7,7 +7,8 @@ require_once __DIR__ . '/includes/head.php';
 ?>
 
 <a href="/Game/user/home.php" class="back-btn" aria-label="Back to home"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M19 5v7a2 2 0 0 1-2 2H7"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/></svg> Back</a>
-<?php for ($n = 0; $n <= 9; $n++) {
+<?php $numbers = [];
+for ($n = 0; $n <= 9; $n++) {
     if ($n === 0 || $n === 5) {
         $color = 'violet';
     } elseif ($n % 2 === 0) {
@@ -18,7 +19,7 @@ require_once __DIR__ . '/includes/head.php';
     $numbers[] = [
         'n' => $n,
         'color' => $color,
-        'mult' => ($n === 0 || $n === 5) ? '20x' : '9x',
+        'mult' => '9x',
     ];
 }
 ?>
@@ -100,7 +101,7 @@ require_once __DIR__ . '/includes/head.php';
 
   <div class="number-grid">
     <?php foreach (array_slice($numbers, 0, 5) as $item): ?>
-      <button class="number-tile" type="button" data-bet="<?= (int)$item['n'] ?>" data-mult="<?= $item['n'] === 0 || $item['n'] === 5 ? '20x' : '9x' ?>">
+      <button class="number-tile" type="button" data-bet="<?= (int)$item['n'] ?>" data-mult="9x">
         <span class="number-dot <?= e($item['color']) ?>"></span>
         <span class="number-val"><?= (int)$item['n'] ?></span>
         <span class="number-mult"><?= e($item['mult']) ?></span>
@@ -109,7 +110,7 @@ require_once __DIR__ . '/includes/head.php';
   </div>
   <div class="number-grid" style="margin-top:9px;">
     <?php foreach (array_slice($numbers, 5, 5) as $item): ?>
-      <button class="number-tile" type="button" data-bet="<?= (int)$item['n'] ?>" data-mult="<?= $item['n'] === 0 || $item['n'] === 5 ? '20x' : '9x' ?>">
+      <button class="number-tile" type="button" data-bet="<?= (int)$item['n'] ?>" data-mult="9x">
         <span class="number-dot <?= e($item['color']) ?>"></span>
         <span class="number-val"><?= (int)$item['n'] ?></span>
         <span class="number-mult"><?= e($item['mult']) ?></span>
@@ -195,7 +196,7 @@ require_once __DIR__ . '/includes/head.php';
     <label class="label" for="bet-amount">Bet amount</label>
     <div class="amount-field">
       <span class="amount-currency">₹</span>
-      <input class="input" id="bet-amount" type="number" inputmode="decimal" value="10" min="1" step="1" onfocus="this.select()">
+      <input class="input" id="bet-amount" type="number" inputmode="decimal" value="10" min="10" step="1" onfocus="this.select()">
       <button class="amount-max" type="button" data-set-max>MAX</button>
     </div>
     <div class="amount-chips">
@@ -243,7 +244,7 @@ require_once __DIR__ . '/includes/head.php';
       </div>
       <div style="display:flex;gap:10px;">
         <span class="rank-pos" style="background:var(--brand-soft);color:var(--brand-3);">4</span>
-        <p class="fs-12 text-soft">Green / Red / Big / Small pay 2x, Violet pays 4.5x, numbers pay 9x and 0 &amp; 5 pay 20x.</p>
+        <p class="fs-12 text-soft">Green / Red / Big / Small pay 2x, Violet pays 4.5x and every number pays 9x.</p>
       </div>
     </div>
     <div class="result-meta" style="justify-content:flex-start;margin:16px 0 0;">
