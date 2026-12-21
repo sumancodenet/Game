@@ -136,7 +136,10 @@ INSERT INTO settings (`key`,`value`) VALUES
   ('aviator_max_multiplier','100'),
   ('profit_mode','on'),
   ('min_profit','1'),
-  ('profit_top_probability','0.7')
+  ('profit_top_probability','0.7'),
+  ('withdraw_window_start',''),
+  ('withdraw_window_end',''),
+  ('withdraw_fee_percent','0')
 ON DUPLICATE KEY UPDATE `value`=`value`;
 
 CREATE TABLE IF NOT EXISTS payment_methods (

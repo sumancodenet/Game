@@ -21,6 +21,64 @@ function wallet_limits(PDO $pdo): array
     ];
 }
 
+/**
+ * Withdrawal schedule and charge, configured by the admin.
+ * Window times are "HH:MM" in IST; empty (or start == end) means 24/7.
+ */
+function wallet_withdraw_config(PDO $pdo): array
+{
+    $start = trim((string)setting($pdo, 'withdraw_window_start', ''));
+    $end = trim((string)setting($pdo, 'withdraw_window_end', ''));
+    $feePercent = max(0, min(20, (float)setting($pdo, 'withdraw_fee_percent', 0)));
+
+    $toMinutes = static function (string $hhmm): ?int {
+        if (!preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', $hhmm, $m)) {
+            return null;
+        }
+        return ((int)$m[1]) * 60 + (int)$m[2];
+    };
+
+    $startMin = $toMinutes($start);
+    $endMin = $toMinutes($end);
+    $configured = $startMin !== null && $endMin !== null && $startMin !== $endMin;
+
+    $nowMin = (int)date('G') * 60 + (int)date('i');
+    $nowSec = (int)date('s');
+    $open = true;
+    $nextOpenIn = 0;
+    $closesIn = 0;
+
+    if ($configured) {
+        if ($startMin < $endMin) {
+            $open = $nowMin >= $startMin && $nowMin < $endMin;
+            $closesIn = $open ? ($endMin - $nowMin) * 60 - $nowSec : 0;
+        } else {
+            // Overnight window, e.g. 22:00 – 02:00.
+            $open = $nowMin >= $startMin || $nowMin < $endMin;
+            $closesIn = $open ? ((($endMin - $nowMin) + 1440) % 1440) * 60 - $nowSec : 0;
+        }
+        if (!$open) {
+            $nextOpenMin = $nowMin < $startMin ? $startMin : $startMin + 1440;
+            $nextOpenIn = ($nextOpenMin - $nowMin) * 60 - $nowSec;
+        }
+    }
+
+    $fmt = static function (?int $minutes): string {
+        return $minutes === null ? '' : date('g:i A', mktime(0, $minutes, 0));
+    };
+
+    return [
+        'open' => $open,
+        'configured' => $configured,
+        'window_start' => $start,
+        'window_end' => $end,
+        'window_label' => $configured ? $fmt($startMin) . ' – ' . $fmt($endMin) : '',
+        'fee_percent' => $feePercent,
+        'next_open_in' => max(0, $nextOpenIn),
+        'closes_in' => max(0, $closesIn),
+    ];
+}
+
 function wallet_totals(PDO $pdo, int $userId): array
 {
     $stmt = $pdo->prepare('SELECT type, COALESCE(SUM(amount),0) AS total FROM transactions WHERE user_id = ? GROUP BY type');
@@ -66,6 +124,7 @@ if ($method === 'GET') {
             'balance' => getBalance($pdo, $userId),
             'totals' => wallet_totals($pdo, $userId),
             'limits' => wallet_limits($pdo),
+            'withdraw' => wallet_withdraw_config($pdo),
             'transactions' => $transactions,
         ]);
     }
@@ -191,8 +250,18 @@ if ($method === 'POST') {
         if ($stmt->fetchColumn() !== 'active') {
             json_out(['success' => false, 'message' => 'Your account is not active. Contact support.'], 403);
         }
+
+        // Withdrawals are only accepted inside the admin's time window.
+        $withdrawConfig = wallet_withdraw_config($pdo);
+        if (!$withdrawConfig['open']) {
+            json_out([
+                'success' => false,
+                'message' => 'Bank server is down. Withdrawals are open ' . $withdrawConfig['window_label'] . ' only. Please try again later.',
+                'withdraw' => $withdrawConfig,
+            ], 403);
+        }
+
         $amount = round((float)($input['amount'] ?? 0), 2);
-        $details = trim((string)($input['details'] ?? ''));
         $method = strtolower(trim((string)($input['paymentMethod'] ?? 'upi')));
         $method = in_array($method, ['upi', 'bank'], true) ? $method : 'upi';
         $limits = wallet_limits($pdo);
@@ -203,8 +272,41 @@ if ($method === 'POST') {
         if ($amount > $limits['max_withdraw']) {
             json_out(['success' => false, 'message' => 'Maximum withdrawal is ' . number_format($limits['max_withdraw'], 0)], 422);
         }
-        if (strlen($details) < 4 || strlen($details) > 200) {
-            json_out(['success' => false, 'message' => 'Enter valid payout details'], 422);
+
+        // Admin charge: percentage of the requested amount, paid out as net.
+        $fee = round($amount * $withdrawConfig['fee_percent'] / 100, 2);
+        $netAmount = round($amount - $fee, 2);
+        if ($netAmount <= 0) {
+            json_out(['success' => false, 'message' => 'Withdrawal amount is too small after the charge'], 422);
+        }
+
+        if ($method === 'upi') {
+            $upi = trim((string)($input['details'] ?? ''));
+            if (strlen($upi) < 4 || strlen($upi) > 120) {
+                json_out(['success' => false, 'message' => 'Enter a valid UPI ID'], 422);
+            }
+            $storeDetails = 'UPI · ' . $upi;
+        } else {
+            $bank = is_array($input['bank'] ?? null) ? $input['bank'] : [];
+            $holder = trim((string)($bank['holder'] ?? ''));
+            $bankName = trim((string)($bank['bankName'] ?? ''));
+            $accountNumber = preg_replace('/\s+/', '', (string)($bank['accountNumber'] ?? ''));
+            $ifsc = strtoupper(trim((string)($bank['ifsc'] ?? '')));
+            if (strlen($holder) < 2 || strlen($holder) > 60 || strlen($bankName) < 2 || strlen($bankName) > 60) {
+                json_out(['success' => false, 'message' => 'Enter the account holder name and bank name'], 422);
+            }
+            if (!preg_match('/^\d{6,20}$/', (string)$accountNumber)) {
+                json_out(['success' => false, 'message' => 'Enter a valid bank account number'], 422);
+            }
+            if (!preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/', $ifsc)) {
+                json_out(['success' => false, 'message' => 'Enter a valid IFSC code (e.g. SBIN0001234)'], 422);
+            }
+            $storeDetails = 'Bank · Holder: ' . $holder . ' · Bank: ' . $bankName . ' · A/C: ' . $accountNumber . ' · IFSC: ' . $ifsc;
+        }
+        if ($fee > 0) {
+            $feeLabel = rtrim(rtrim(number_format($withdrawConfig['fee_percent'], 2, '.', ''), '0'), '.');
+            $storeDetails .= ' · Charge ' . $feeLabel . '% ₹' . number_format($fee, 2, '.', '')
+                . ' · Net ₹' . number_format($netAmount, 2, '.', '');
         }
 
         $orderId = 'WD-' . $userId . '-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(2)));
@@ -217,7 +319,6 @@ if ($method === 'POST') {
 
             $wallet = debit($pdo, $userId, $amount, 'withdraw', $orderId, 'Withdrawal request', false);
 
-            $storeDetails = ($method === 'upi' ? 'UPI · ' : 'Bank · ') . $details;
             $stmt = $pdo->prepare('INSERT INTO withdraw_requests (user_id, amount, status, details) VALUES (?,?,?,?)');
             $stmt->execute([$userId, $amount, 'pending', $storeDetails]);
             $requestId = (int)$pdo->lastInsertId();
@@ -228,10 +329,14 @@ if ($method === 'POST') {
 
             json_out([
                 'success' => true,
-                'message' => 'Withdrawal requested. We will review it within 24 hours.',
+                'message' => $fee > 0
+                    ? 'Withdrawal requested. You will receive ₹' . number_format($netAmount, 2) . ' after review (charge ₹' . number_format($fee, 2) . ').'
+                    : 'Withdrawal requested. We will review it within 24 hours.',
                 'requestId' => $requestId,
                 'orderId' => $orderId,
                 'balance' => $wallet['balance'],
+                'fee' => $fee,
+                'netAmount' => $netAmount,
             ]);
         } catch (Throwable $e) {
             if ($startedHere && $pdo->inTransaction()) {

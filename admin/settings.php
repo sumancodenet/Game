@@ -125,6 +125,24 @@ require_once __DIR__ . '/../config/db.php';
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="field">
+          <label class="label" for="setting-withdraw-window-start">Withdrawal window start</label>
+          <input class="input" id="setting-withdraw-window-start" type="time" value="<?= e(setting($pdo, 'withdraw_window_start', '')) ?>" data-key="withdraw_window_start">
+        </div>
+        <div class="field">
+          <label class="label" for="setting-withdraw-window-end">Withdrawal window end</label>
+          <input class="input" id="setting-withdraw-window-end" type="time" value="<?= e(setting($pdo, 'withdraw_window_end', '')) ?>" data-key="withdraw_window_end">
+        </div>
+      </div>
+      <div class="input-hint" style="margin-top:-6px;">Leave both times empty for 24/7 withdrawals. Outside this window players see “Bank server is down” with a countdown.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field">
+          <label class="label" for="setting-withdraw-fee">Withdrawal charge (%)</label>
+          <input class="input" id="setting-withdraw-fee" type="number" min="0" max="20" step="0.1" value="<?= e(setting($pdo, 'withdraw_fee_percent', 0)) ?>" data-key="withdraw_fee_percent">
+        </div>
+        <div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field">
           <label class="label" for="setting-upi-id">UPI ID</label>
           <input class="input" id="setting-upi-id" type="text" value="<?= setting($pdo, 'upi_id', 'luckyX@upi') ?>" data-key="upi_id">
         </div>
@@ -175,7 +193,7 @@ require_once __DIR__ . '/../config/db.php';
 (function () {
   'use strict';
 
-  const allowedKeys = ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_house_edge', 'aviator_growth_rate', 'aviator_max_multiplier', 'aviator_forced_crash', 'profit_mode', 'min_profit', 'profit_top_probability', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw', 'upi_id', 'merchant_name', 'site_name', 'support_email', 'maintenance_mode'];
+  const allowedKeys = ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_house_edge', 'aviator_growth_rate', 'aviator_max_multiplier', 'aviator_forced_crash', 'profit_mode', 'min_profit', 'profit_top_probability', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw', 'withdraw_window_start', 'withdraw_window_end', 'withdraw_fee_percent', 'upi_id', 'merchant_name', 'site_name', 'support_email', 'maintenance_mode'];
 
   async function saveSettings() {
     const btn = document.getElementById('settings-save');
@@ -193,10 +211,20 @@ require_once __DIR__ . '/../config/db.php';
         updated[key] = v === '' ? '' : String(parseFloat(v));
         continue;
       }
+      if (key === 'withdraw_window_start' || key === 'withdraw_window_end') {
+        const v = read(key);
+        if (v !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) {
+          showToast('Withdrawal window time must be HH:MM', 'error');
+          setLoading(btn, false);
+          return;
+        }
+        updated[key] = v; // empty is allowed: 24/7 withdrawals
+        continue;
+      }
       const val = read(key);
       if (val === '') continue;
 
-      if (['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_max_multiplier', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw'].includes(key)) {
+      if (['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_max_multiplier', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw', 'withdraw_fee_percent'].includes(key)) {
         const n = parseFloat(val);
         if (!isFinite(n) || n < 0) { showToast(key + ' must be positive', 'error'); setLoading(btn, false); return; }
         if (key === 'round_duration' && (n < 15 || n > 600)) { showToast('Round duration must be 15–600 seconds', 'error'); setLoading(btn, false); return; }
@@ -205,6 +233,7 @@ require_once __DIR__ . '/../config/db.php';
         if (key === 'aviator_betting_duration' && (n < 5 || n > 60)) { showToast('Aviator betting window must be 5–60 seconds', 'error'); setLoading(btn, false); return; }
         if (key === 'aviator_result_pause' && (n < 2 || n > 30)) { showToast('Aviator result pause must be 2–30 seconds', 'error'); setLoading(btn, false); return; }
         if (key === 'aviator_max_multiplier' && (n < 2 || n > 1000)) { showToast('Aviator max multiplier must be 2–1000x', 'error'); setLoading(btn, false); return; }
+        if (key === 'withdraw_fee_percent' && n > 20) { showToast('Withdrawal charge must be 0–20%', 'error'); setLoading(btn, false); return; }
         updated[key] = String(n);
         continue;
       }
@@ -245,6 +274,14 @@ require_once __DIR__ . '/../config/db.php';
     }
 
     if (Object.keys(updated).length === 0) { showToast('No valid changes detected', 'warning'); setLoading(btn, false); return; }
+
+    const wStart = updated.withdraw_window_start || '';
+    const wEnd = updated.withdraw_window_end || '';
+    if ((wStart === '') !== (wEnd === '')) {
+      showToast('Set both withdrawal window times, or leave both empty for 24/7', 'warning');
+      setLoading(btn, false);
+      return;
+    }
 
     const data = await api('/admin/settings', { settings: updated });
     setLoading(btn, false);

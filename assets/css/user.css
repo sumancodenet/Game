@@ -205,7 +205,7 @@
   margin-bottom: 6px;
 }
 .profile-head strong { display: block; font-size: 13px; }
-.profile-head span { display: block; font-size: 11px; color: var(--muted); }
+.profile-head-copy span { display: block; font-size: 11px; color: var(--muted); }
 .profile-links { display: flex; flex-direction: column; }
 .profile-link {
   display: flex;
@@ -1423,7 +1423,7 @@
 .bet-slip-balance strong { color: var(--gold); font-family: var(--font-display); font-size: 13px; }
 .bet-balance-message {
   min-height: 18px;
-  margin: -5px 2px 10px;
+  margin: 8px 2px 10px;
   font-size: 10px;
   color: var(--muted);
 }
@@ -1436,6 +1436,29 @@
   color: var(--brand-3);
 }
 .bet-add-money:hover { color: var(--text); }
+
+.withdraw-window {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(78, 230, 173, 0.32);
+  background: rgba(78, 230, 173, 0.08);
+  color: var(--green);
+}
+.withdraw-window.is-closed {
+  border-color: rgba(245, 158, 11, 0.38);
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--warning);
+}
+.withdraw-window-icon { display: inline-flex; flex: 0 0 auto; }
+.withdraw-window-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.withdraw-window-copy strong { font-size: 11px; font-weight: 800; color: var(--text); }
+.withdraw-window.is-closed .withdraw-window-copy strong { color: var(--warning); }
+.withdraw-window-copy span { font-size: 10px; color: var(--muted); }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
 
 .amount-field { position: relative; }
 .amount-field .input {
@@ -2245,6 +2268,74 @@
 .auth-form .field { gap: 6px; }
 .auth-form .input { height: 48px; }
 .auth-submit { margin-top: 4px; height: 50px; font-size: 14px; border-radius: 14px; }
+.auth-submit:disabled { opacity: 0.45; pointer-events: none; }
+
+.terms-row { display: flex; align-items: center; gap: 10px; }
+.terms-accept {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.terms-accept:hover { border-color: rgba(216, 183, 106, 0.5); }
+.terms-accept.accepted {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1206;
+}
+.terms-check { display: inline-flex; }
+.terms-line { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.5; }
+.terms-line a { color: var(--brand-3); font-weight: 700; }
+.terms-line a:hover { color: var(--text); text-decoration: underline; }
+
+.legal-shell { align-items: flex-start; }
+.legal-page { position: relative; z-index: 1; width: min(100%, 680px); margin: 0 auto; }
+.legal-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f6e8bf;
+}
+.legal-brand em { font-style: normal; color: var(--gold); }
+.legal-brand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 8px 20px rgba(150, 105, 22, 0.35), 0 0 0 1px rgba(240, 215, 140, 0.4); }
+.legal-card {
+  padding: 30px 26px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(28, 21, 14, 0.97), rgba(11, 8, 6, 0.99));
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 246, 205, 0.05);
+}
+.legal-title {
+  font-family: var(--font-display);
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f8efd9;
+}
+.legal-sub { margin-top: 6px; text-align: center; font-size: 11px; color: var(--muted); }
+.legal-body { margin-top: 24px; display: flex; flex-direction: column; }
+.legal-item { padding: 16px 0; border-top: 1px solid var(--line); }
+.legal-item:first-child { border-top: 0; padding-top: 0; }
+.legal-item h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; font-size: 13px; color: var(--text); }
+.legal-num { font-family: var(--font-display); font-size: 11px; color: var(--gold); }
+.legal-item p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
+.legal-actions { margin-top: 24px; }
 .auth-footer { margin-top: 16px; text-align: center; font-size: 10px; color: var(--muted); line-height: 1.7; }
 .auth-footer a { color: var(--brand-3); font-weight: 700; }
 .auth-badges { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }

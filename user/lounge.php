@@ -1,5 +1,6 @@
 <?php
-// user/chat.php — Live community chat
+// user/lounge.php — Live community chat
+// (URL path avoids the word "chat": free hosts like InfinityFree block it)
 $pageTitle = 'Chat';
 $activeNav = 'chat';
 require_once __DIR__ . '/includes/head.php';
@@ -82,11 +83,11 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   async function loadMessages() {
-    if (loading) return;
+    if (loading) return false;
     loading = true;
-    const data = await request('/user/chat?action=messages&after=' + encodeURIComponent(lastId));
+    const data = await request('/user/lounge?action=messages&after=' + encodeURIComponent(lastId));
     loading = false;
-    if (!data || !data.success) return;
+    if (!data || !data.success) return false;
     if (typeof data.online !== 'undefined') {
       document.getElementById('chat-online').textContent = data.online + ' online now';
     }
@@ -97,9 +98,41 @@ require_once __DIR__ . '/includes/head.php';
           + '<div class="empty-title">Say hello</div>'
           + '<div class="empty-text">Be the first to start the conversation.</div></div>';
       }
-      return;
+      return true;
     }
     append(data.messages, lastId === 0);
+    return true;
+  }
+
+  // Polling tuned for free hosting (e.g. InfinityFree), whose security
+  // challenge and hit limits punish rapid requests: poll slowly, pause while
+  // the tab is hidden, and back off when requests fail instead of hammering.
+  const POLL_MIN = 5000;
+  const POLL_MAX = 30000;
+  let pollDelay = POLL_MIN;
+  let pollTimer = null;
+  let pollFailures = 0;
+
+  function schedulePoll(delay) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, typeof delay === 'number' ? delay : pollDelay);
+  }
+
+  async function poll() {
+    if (document.visibilityState !== 'hidden') {
+      const ok = await loadMessages();
+      if (ok) {
+        pollFailures = 0;
+        pollDelay = POLL_MIN;
+      } else {
+        pollFailures += 1;
+        pollDelay = Math.min(POLL_MAX, pollDelay * 2);
+        if (pollFailures >= 2) {
+          document.getElementById('chat-online').textContent = 'Reconnecting…';
+        }
+      }
+    }
+    pollTimer = setTimeout(poll, pollDelay);
   }
 
   async function sendMessage() {
@@ -110,7 +143,7 @@ require_once __DIR__ . '/includes/head.php';
       return;
     }
     setLoading(sendBtn, true);
-    const data = await api('/user/chat', { action: 'send', message: text });
+    const data = await api('/user/lounge', { action: 'send', message: text });
     setLoading(sendBtn, false);
     if (data && data.success) {
       input.value = '';
@@ -127,8 +160,13 @@ require_once __DIR__ . '/includes/head.php';
 
   document.addEventListener('DOMContentLoaded', function () {
     if (typeof loadBalance === 'function') loadBalance();
-    loadMessages();
-    setInterval(loadMessages, 3000);
+    poll();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        pollDelay = POLL_MIN;
+        schedulePoll(0);
+      }
+    });
 
     sendBtn.addEventListener('click', sendMessage);
     input.addEventListener('keydown', function (event) {

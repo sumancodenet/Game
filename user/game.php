@@ -196,7 +196,7 @@ for ($n = 0; $n <= 9; $n++) {
     <label class="label" for="bet-amount">Bet amount</label>
     <div class="amount-field">
       <span class="amount-currency">₹</span>
-      <input class="input" id="bet-amount" type="number" inputmode="decimal" value="10" min="10" step="1" onfocus="this.select()">
+      <input class="input" id="bet-amount" type="number" inputmode="decimal" value="100" min="10" step="1" onfocus="this.select()">
       <button class="amount-max" type="button" data-set-max>MAX</button>
     </div>
     <div class="amount-chips">

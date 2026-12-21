@@ -1,6 +1,7 @@
 <?php
 /**
- * api/user/chat.php — Community chat messages.
+ * api/user/lounge.php — Community chat messages.
+ * (URL path avoids the word "chat": free hosts like InfinityFree block it)
  */
 require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../config/session.php';

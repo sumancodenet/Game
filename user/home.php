@@ -96,7 +96,7 @@ $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good
     <span class="quick-icon"><?= icon('trophy', 'icon', 18) ?></span>
     <span class="quick-label">Ranks</span>
   </a>
-  <a class="quick-tile" href="/Game/user/chat.php">
+  <a class="quick-tile" href="/Game/user/lounge.php">
     <span class="quick-icon"><?= icon('chat', 'icon', 18) ?></span>
     <span class="quick-label">Lounge</span>
   </a>

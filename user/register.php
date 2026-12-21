@@ -114,7 +114,13 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
           <button class="auth-password-toggle" type="button" data-toggle-password="reg-password" aria-label="Show password"><?= icon('eye', 'icon icon-sm') ?></button>
         </div>
       </div>
-      <button class="btn btn-primary btn-block auth-submit" type="submit" id="register-submit">
+      <div class="terms-row">
+        <button class="terms-accept" id="terms-accept" type="button" aria-pressed="false" aria-label="Accept Terms and Conditions">
+          <span class="terms-check" aria-hidden="true"><?= icon('check', 'icon icon-xs') ?></span>
+        </button>
+        <span class="terms-line">I have read and accept the <a class="terms-link" href="/Game/user/terms.php" target="_blank" rel="noopener">Terms &amp; Conditions</a></span>
+      </div>
+      <button class="btn btn-primary btn-block auth-submit" type="submit" id="register-submit" disabled>
         <?= icon('crown', 'icon icon-sm') ?> Join the Royale Club
       </button>
       <a class="btn btn-ghost btn-block auth-submit" href="/Game/user/login.php" style="margin-top:0;">
@@ -138,6 +144,18 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
   'use strict';
 
   const registerForm = document.getElementById('register-form');
+  const termsBtn = document.getElementById('terms-accept');
+  const submitBtn = document.getElementById('register-submit');
+  let termsAccepted = false;
+
+  if (termsBtn && submitBtn) {
+    termsBtn.addEventListener('click', function () {
+      termsAccepted = !termsAccepted;
+      termsBtn.classList.toggle('accepted', termsAccepted);
+      termsBtn.setAttribute('aria-pressed', String(termsAccepted));
+      submitBtn.disabled = !termsAccepted;
+    });
+  }
 
   document.addEventListener('click', function (event) {
     const toggle = event.target.closest('[data-toggle-password]');
@@ -155,6 +173,10 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 
   registerForm.addEventListener('submit', async function (event) {
     event.preventDefault();
+    if (!termsAccepted) {
+      showToast('Please accept the Terms & Conditions first', 'warning');
+      return;
+    }
     const btn = document.getElementById('register-submit');
     const payload = {
       action: 'register',
