@@ -7,11 +7,6 @@
 
 require_once __DIR__ . '/env.php';
 
-$env = static function (string $key, string $default = ''): string {
-    $value = $_ENV[$key] ?? getenv($key);
-    return ($value === false || $value === null || $value === '') ? $default : (string)$value;
-};
-
 $configs = [
     [
         'host' => 'localhost',
@@ -20,18 +15,14 @@ $configs = [
         'user' => 'root',
         'pass' => '',
     ],
+    [
+        'host' => $_ENV['DB_HOST'] ?? 'sql300.infinityfree.com',
+        'port' => $_ENV['DB_PORT'] ?? '3306',
+        'dbname' => $_ENV['DB_NAME'] ?? 'if0_43557950_gamming_db',
+        'user' => $_ENV['DB_USER'] ?? 'if0_43557950',
+        'pass' => $_ENV['DB_PASSWORD'] ?? 'IuvzB7kCNmaXZ',
+    ],
 ];
-
-$remoteHost = $env('DB_HOST');
-if ($remoteHost !== '' && $remoteHost !== 'localhost') {
-    $configs[] = [
-        'host' => $remoteHost,
-        'port' => $env('DB_PORT', '3306'),
-        'dbname' => $env('DB_NAME', 'gaming_db'),
-        'user' => $env('DB_USER'),
-        'pass' => $env('DB_PASSWORD'),
-    ];
-}
 
 $pdo = null;
 $lastError = '';
