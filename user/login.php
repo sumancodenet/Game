@@ -38,7 +38,7 @@ if (!empty($_SESSION['user_id']) && ($_SESSION['user_role'] ?? '') === 'user') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
+<link rel="stylesheet" href="/Game/assets/css/theme.css?v=4">
 <link rel="stylesheet" href="/Game/assets/css/user.css?v=44">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
 <script src="/Game/assets/js/core.js?v=3"></script>

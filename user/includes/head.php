@@ -17,7 +17,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['user_role'] ?? '') !== 'user') {
 if (function_exists('setting') && (string)setting($pdo, 'maintenance_mode', 'off') === 'on') {
     http_response_code(503);
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maintenance · LuckyX</title>';
-    echo '<link rel="stylesheet" href="' . BASE . '/assets/css/theme.css?v=3">';
+    echo '<link rel="stylesheet" href="' . BASE . '/assets/css/theme.css?v=4">';
     echo '</head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg,#0b0f1a);color:var(--text,#fff);font-family:Inter,system-ui,sans-serif;text-align:center;padding:24px;">';
     echo '<div><div style="font-size:48px;margin-bottom:12px;">🛠️</div>';
     echo '<h1 style="font-size:22px;margin:0 0 8px;">We\'ll be right back</h1>';
@@ -55,7 +55,7 @@ try {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/Game/assets/css/theme.css?v=3">
+<link rel="stylesheet" href="/Game/assets/css/theme.css?v=4">
 <link rel="stylesheet" href="/Game/assets/css/user.css?v=44">
 <script>window.BASE = '<?= BASE ?>'; window.WX_LOGIN = window.BASE + '/user/login.php';</script>
 <script src="/Game/assets/js/core.js?v=3"></script>
