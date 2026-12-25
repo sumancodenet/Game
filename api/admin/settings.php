@@ -27,6 +27,9 @@ $defaults = [
     'max_deposit' => '100000',
     'min_withdraw' => '100',
     'max_withdraw' => '50000',
+    'withdraw_window_start' => '',
+    'withdraw_window_end' => '',
+    'withdraw_fee_percent' => '0',
     'upi_id' => 'luckyX@upi',
     'merchant_name' => 'LuckyX Gaming',
     'site_name' => 'LuckyX',
@@ -82,7 +85,7 @@ if ($method === 'PUT' || $method === 'POST') {
         }
         $value = trim((string)$value);
 
-        if (in_array($key, ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_max_multiplier', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw'], true)) {
+        if (in_array($key, ['min_bet', 'max_bet', 'round_duration', 'coinflip_duration', 'coinflip_max_players', 'aviator_betting_duration', 'aviator_result_pause', 'aviator_max_multiplier', 'min_profit', 'min_deposit', 'max_deposit', 'min_withdraw', 'max_withdraw', 'withdraw_fee_percent'], true)) {
             if (!is_numeric($value) || (float)$value < 0) {
                 $errors[] = $key . ' must be a positive number';
                 continue;
@@ -109,6 +112,17 @@ if ($method === 'PUT' || $method === 'POST') {
             }
             if ($key === 'aviator_max_multiplier' && ((float)$value < 2 || (float)$value > 1000)) {
                 $errors[] = 'Aviator max multiplier must be between 2 and 1000x';
+                continue;
+            }
+            if ($key === 'withdraw_fee_percent' && (float)$value > 20) {
+                $errors[] = 'Withdrawal charge must be between 0 and 20%';
+                continue;
+            }
+        }
+
+        if (in_array($key, ['withdraw_window_start', 'withdraw_window_end'], true)) {
+            if ($value !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value)) {
+                $errors[] = 'Withdrawal window time must be HH:MM';
                 continue;
             }
         }
@@ -166,6 +180,10 @@ if ($method === 'PUT' || $method === 'POST') {
     }
     if (isset($updated['min_withdraw'], $updated['max_withdraw']) && (float)$updated['min_withdraw'] > (float)$updated['max_withdraw']) {
         json_out(['success' => false, 'message' => 'Minimum withdrawal cannot exceed maximum withdrawal'], 422);
+    }
+    if (isset($updated['withdraw_window_start'], $updated['withdraw_window_end'])
+        && (($updated['withdraw_window_start'] === '') !== ($updated['withdraw_window_end'] === ''))) {
+        json_out(['success' => false, 'message' => 'Set both withdrawal window start and end, or leave both empty for 24/7 withdrawals'], 422);
     }
 
     $stmt = $pdo->prepare('INSERT INTO settings (`key`, `value`) VALUES (?,?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)');

@@ -59,7 +59,7 @@ require_once __DIR__ . '/includes/head.php';
         <label class="label" for="avi-amount">Bet amount</label>
         <div class="amount-field">
           <span class="amount-currency">₹</span>
-          <input class="input" id="avi-amount" type="number" inputmode="decimal" value="10" min="10" step="1" onfocus="this.select()">
+          <input class="input" id="avi-amount" type="number" inputmode="decimal" value="100" min="10" step="1" onfocus="this.select()">
           <button class="amount-max" type="button" id="avi-max">MAX</button>
         </div>
         <div class="amount-chips">

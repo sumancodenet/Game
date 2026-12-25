@@ -94,7 +94,7 @@ try {
       <a class="profile-link" href="/Game/user/wallet.php"><?= icon('wallet', 'icon icon-sm') ?> My Wallet</a>
       <a class="profile-link" href="/Game/user/history.php"><?= icon('history', 'icon icon-sm') ?> Bet History</a>
       <a class="profile-link" href="/Game/user/leaderboard.php"><?= icon('trophy', 'icon icon-sm') ?> Leaderboard</a>
-      <a class="profile-link" href="/Game/user/chat.php"><?= icon('chat', 'icon icon-sm') ?> Global Chat</a>
+      <a class="profile-link" href="/Game/user/lounge.php"><?= icon('chat', 'icon icon-sm') ?> Global Chat</a>
       <a class="profile-link danger" href="/Game/user/login.php?logout=1&amp;token=<?= e(csrf_token()) ?>"><?= icon('logout', 'icon icon-sm') ?> Log out</a>
     </div>
   </div>

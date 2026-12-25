@@ -164,6 +164,14 @@ require_once __DIR__ . '/includes/head.php';
       <strong id="withdraw-balance">₹0.00</strong>
     </div>
 
+    <div class="withdraw-window" id="withdraw-window">
+      <span class="withdraw-window-icon"><?= icon('clock', 'icon icon-sm') ?></span>
+      <div class="withdraw-window-copy">
+        <strong id="withdraw-window-title">Withdrawals open</strong>
+        <span id="withdraw-window-sub">Requests are processed within 24 hours</span>
+      </div>
+    </div>
+
     <div class="field">
       <label class="label" for="withdraw-amount">Amount</label>
       <div class="amount-field">
@@ -177,6 +185,7 @@ require_once __DIR__ . '/includes/head.php';
         <button class="amount-chip" type="button" data-withdraw-amount="2000">₹2,000</button>
         <button class="amount-chip" type="button" data-withdraw-amount="5000">₹5,000</button>
       </div>
+      <div class="input-hint" id="withdraw-fee">No withdrawal charge</div>
     </div>
 
     <div class="field" style="margin-top:12px;">
@@ -187,11 +196,31 @@ require_once __DIR__ . '/includes/head.php';
       </select>
     </div>
 
-    <div class="field" style="margin-top:12px;">
-      <label class="label" for="withdraw-details" id="withdraw-details-label">UPI ID</label>
+    <div class="field" style="margin-top:12px;" id="withdraw-upi-field">
+      <label class="label" for="withdraw-details">UPI ID</label>
       <input class="input" id="withdraw-details" type="text" placeholder="yourname@upi" autocomplete="off">
-      <div class="input-hint" id="withdraw-hint">Minimum ₹100 · Processed in 24 hours</div>
     </div>
+
+    <div id="withdraw-bank-fields" class="hidden">
+      <div class="field" style="margin-top:12px;">
+        <label class="label" for="withdraw-holder">Account holder name</label>
+        <input class="input" id="withdraw-holder" type="text" placeholder="Name as per bank" autocomplete="off">
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label class="label" for="withdraw-bank-name">Bank name</label>
+        <input class="input" id="withdraw-bank-name" type="text" placeholder="e.g. State Bank of India" autocomplete="off">
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label class="label" for="withdraw-account">Account number</label>
+        <input class="input" id="withdraw-account" type="text" inputmode="numeric" placeholder="Bank account number" autocomplete="off">
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label class="label" for="withdraw-ifsc">IFSC code</label>
+        <input class="input" id="withdraw-ifsc" type="text" maxlength="11" placeholder="e.g. SBIN0001234" autocomplete="off" style="text-transform:uppercase;">
+      </div>
+    </div>
+
+    <div class="input-hint" id="withdraw-hint" style="margin-top:10px;">Minimum ₹100 · Processed in 24 hours</div>
 
     <div class="bet-slip-actions" style="margin-top:16px;">
       <button class="btn btn-ghost" type="button" data-close>Cancel</button>
@@ -211,6 +240,10 @@ require_once __DIR__ . '/includes/head.php';
       min_withdraw: 100, max_withdraw: 50000,
       upi_id: 'luckyX@upi', merchant: 'LuckyX Gaming',
     },
+    withdraw: {
+      open: true, configured: false, fee_percent: 0,
+      window_label: '', next_open_in: 0, closes_in: 0,
+    },
     selectedUpi: null,
     paymentMethods: [],
   };
@@ -220,6 +253,54 @@ require_once __DIR__ . '/includes/head.php';
   function setText(id, value) {
     const el = byId(id);
     if (el) el.textContent = value;
+  }
+
+  function fmtCountdown(seconds) {
+    seconds = Math.max(0, Math.floor(Number(seconds) || 0));
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    if (h > 0) return h + 'h ' + m + 'm';
+    if (m > 0) return m + 'm ' + s + 's';
+    return s + 's';
+  }
+
+  function withdrawFee(amount) {
+    const pct = Number(wallet.withdraw.fee_percent) || 0;
+    return Math.round(amount * pct) / 100;
+  }
+
+  function renderWithdrawWindow() {
+    const w = wallet.withdraw;
+    const box = byId('withdraw-window');
+    const title = byId('withdraw-window-title');
+    const sub = byId('withdraw-window-sub');
+    const submit = byId('withdraw-submit');
+    if (!box || !title || !sub) return;
+    box.classList.toggle('is-closed', !w.open);
+    if (submit) submit.disabled = !w.open;
+    if (!w.configured) {
+      title.textContent = 'Withdrawals open 24/7';
+      sub.textContent = 'Requests are processed within 24 hours';
+    } else if (w.open) {
+      title.textContent = 'Withdrawals open now';
+      sub.textContent = w.window_label + (w.closes_in > 0 ? ' · closes in ' + fmtCountdown(w.closes_in) : '');
+    } else {
+      title.textContent = 'Bank server is down';
+      sub.textContent = 'Reopens in ' + fmtCountdown(w.next_open_in) + ' · ' + w.window_label;
+    }
+    updateWithdrawFee();
+  }
+
+  function updateWithdrawFee() {
+    const amountInput = byId('withdraw-amount');
+    const amount = parseFloat(amountInput ? amountInput.value : 0) || 0;
+    const pct = Number(wallet.withdraw.fee_percent) || 0;
+    const fee = withdrawFee(amount);
+    const net = Math.max(0, amount - fee);
+    setText('withdraw-fee', pct > 0 && amount > 0
+      ? 'Charge ' + pct + '% (' + fmtInr(fee) + ') · You will receive ' + fmtInr(net)
+      : 'No withdrawal charge');
   }
 
   function txnIcon(type) {
@@ -270,6 +351,7 @@ require_once __DIR__ . '/includes/head.php';
     if (data && data.success) {
       wallet.balance = Number(data.balance || 0);
       wallet.limits = Object.assign(wallet.limits, data.limits || {});
+      wallet.withdraw = Object.assign(wallet.withdraw, data.withdraw || {});
       document.querySelectorAll('.balance-val').forEach(function (el) {
         el.textContent = WX.fmtInr(wallet.balance).replace('₹', '');
       });
@@ -282,6 +364,7 @@ require_once __DIR__ . '/includes/head.php';
       setText('withdraw-balance', fmtInr(wallet.balance));
       setText('deposit-limits', 'Minimum ' + fmtInr(wallet.limits.min_deposit) + ' · Maximum ' + fmtInr(wallet.limits.max_deposit));
       setText('withdraw-hint', 'Minimum ' + fmtInr(wallet.limits.min_withdraw) + ' · Processed in 24 hours');
+      renderWithdrawWindow();
       const depInput = byId('deposit-amount');
       if (depInput) {
         depInput.min = wallet.limits.min_deposit;
@@ -363,6 +446,7 @@ require_once __DIR__ . '/includes/head.php';
 
   function openWithdraw() {
     setText('withdraw-balance', fmtInr(wallet.balance));
+    renderWithdrawWindow();
     openSheet('withdraw-sheet');
     // Remove action=withdraw from URL so refresh doesn't reopen the sheet.
     if (window.history && window.history.replaceState) {
@@ -447,9 +531,13 @@ require_once __DIR__ . '/includes/head.php';
   }
 
   async function submitWithdraw() {
+    const w = wallet.withdraw;
+    if (!w.open) {
+      showToast('Bank server is down. Withdrawals reopen in ' + fmtCountdown(w.next_open_in) + '.', 'warning');
+      return;
+    }
     const amount = parseFloat(byId('withdraw-amount').value) || 0;
     const method = byId('withdraw-method').value;
-    const details = byId('withdraw-details').value.trim();
     if (amount < wallet.limits.min_withdraw) {
       showToast('Minimum withdrawal is ' + fmtInr(wallet.limits.min_withdraw), 'warning');
       return;
@@ -458,31 +546,59 @@ require_once __DIR__ . '/includes/head.php';
       showToast('Amount exceeds your available balance', 'warning');
       return;
     }
-    if (!details || details.length < 4) {
-      showToast(method === 'upi' ? 'Enter a valid UPI ID' : 'Enter your bank account details', 'warning');
-      return;
+
+    const payload = { action: 'withdraw', amount: amount, paymentMethod: method };
+    if (method === 'upi') {
+      const upi = byId('withdraw-details').value.trim();
+      if (upi.length < 4) {
+        showToast('Enter a valid UPI ID', 'warning');
+        return;
+      }
+      payload.details = upi;
+    } else {
+      const holder = byId('withdraw-holder').value.trim();
+      const bankName = byId('withdraw-bank-name').value.trim();
+      const accountNumber = byId('withdraw-account').value.replace(/\s+/g, '');
+      const ifsc = byId('withdraw-ifsc').value.trim().toUpperCase();
+      if (holder.length < 2 || bankName.length < 2) {
+        showToast('Enter the account holder name and bank name', 'warning');
+        return;
+      }
+      if (!/^\d{6,20}$/.test(accountNumber)) {
+        showToast('Enter a valid account number', 'warning');
+        return;
+      }
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+        showToast('Enter a valid IFSC code (e.g. SBIN0001234)', 'warning');
+        return;
+      }
+      payload.bank = { holder: holder, bankName: bankName, accountNumber: accountNumber, ifsc: ifsc };
     }
+
     const btn = byId('withdraw-submit');
     setLoading(btn, true);
     let data = null;
     try {
-      data = await api('/user/wallet', {
-        action: 'withdraw',
-        amount: amount,
-        paymentMethod: method,
-        details: details,
-      });
+      data = await api('/user/wallet', payload);
     } catch (e) {
       data = { success: false, message: 'Network error. Please try again.' };
     }
     setLoading(btn, false);
     if (data && data.success) {
-      showToast('Withdrawal requested. We will review it shortly.', 'success');
+      showToast(data.message || 'Withdrawal requested. We will review it shortly.', 'success');
       closeSheet('withdraw-sheet');
       byId('withdraw-amount').value = '';
       byId('withdraw-details').value = '';
+      byId('withdraw-holder').value = '';
+      byId('withdraw-bank-name').value = '';
+      byId('withdraw-account').value = '';
+      byId('withdraw-ifsc').value = '';
       loadWallet();
     } else {
+      if (data && data.withdraw) {
+        wallet.withdraw = Object.assign(wallet.withdraw, data.withdraw);
+        renderWithdrawWindow();
+      }
       showToast((data && data.message) || 'Withdrawal failed', 'error');
     }
   }
@@ -504,7 +620,9 @@ require_once __DIR__ . '/includes/head.php';
     });
     byId('withdraw-max').addEventListener('click', function () {
       byId('withdraw-amount').value = Math.min(wallet.balance, wallet.limits.max_withdraw);
+      updateWithdrawFee();
     });
+    byId('withdraw-amount').addEventListener('input', updateWithdrawFee);
     document.querySelectorAll('[data-deposit-amount]').forEach(function (chip) {
       chip.addEventListener('click', function () {
         byId('deposit-amount').value = chip.getAttribute('data-deposit-amount');
@@ -517,13 +635,29 @@ require_once __DIR__ . '/includes/head.php';
         byId('withdraw-amount').value = chip.getAttribute('data-withdraw-amount');
         document.querySelectorAll('[data-withdraw-amount]').forEach(function (c) { c.classList.remove('active'); });
         chip.classList.add('active');
+        updateWithdrawFee();
       });
     });
     byId('withdraw-method').addEventListener('change', function () {
-      const upi = this.value === 'upi';
-      byId('withdraw-details-label').textContent = upi ? 'UPI ID' : 'Bank account details';
-      byId('withdraw-details').placeholder = upi ? 'yourname@upi' : 'Account number · IFSC · Name';
+      const bank = this.value === 'bank';
+      byId('withdraw-upi-field').classList.toggle('hidden', bank);
+      byId('withdraw-bank-fields').classList.toggle('hidden', !bank);
     });
+
+    // Live countdown for the withdrawal window ("Bank server is down…").
+    setInterval(function () {
+      const w = wallet.withdraw;
+      if (!w.configured) return;
+      if (w.open && w.closes_in > 0) {
+        w.closes_in -= 1;
+        if (w.closes_in <= 0) { loadWallet(); return; }
+        renderWithdrawWindow();
+      } else if (!w.open) {
+        w.next_open_in -= 1;
+        if (w.next_open_in <= 0) { loadWallet(); return; }
+        renderWithdrawWindow();
+      }
+    }, 1000);
   });
 })();
 </script>

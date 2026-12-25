@@ -81,7 +81,7 @@ $map = [
         'history' => 'user/history.php',
         'payment-methods' => 'user/paymentMethods.php',
         'deposit-request' => 'user/depositRequest.php',
-        'chat'    => 'user/chat.php',
+        'lounge'  => 'user/lounge.php',
     ],
     'admin' => [
         'auth'           => 'admin/auth.php',
